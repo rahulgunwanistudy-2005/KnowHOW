@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KNOWHOW ZERO Platform Probes</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Platform probes</h1>
+        <p>Run these checks against disposable Jira and Confluence fixtures.</p>
+      </header>
+
+      <section aria-labelledby="page-title">
+        <div>
+          <h2 id="page-title">Confluence page</h2>
+          <p>Check the connection and compare the first and third versions.</p>
+          <form id="page-form">
+            <label for="page-id">Page ID</label>
+            <input
+              id="page-id"
+              name="pageId"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              required
+            />
+            <div class="actions">
+              <button type="submit" value="readPage">S1 · Read page</button>
+              <button type="submit" value="compareVersions">
+                S2 · Compare versions
+              </button>
+            </div>
+          </form>
+        </div>
+        <pre id="page-result" role="status">Awaiting a page ID.</pre>
+      </section>
+
+      <section aria-labelledby="comment-title">
+        <div>
+          <h2 id="comment-title">Jira comment property</h2>
+          <p>Use a test comment containing <code>KZ-PERSONA-FIXTURE</code>.</p>
+          <form id="comment-form">
+            <label for="issue-key">Issue key</label>
+            <input id="issue-key" name="issueKey" required />
+            <label for="comment-id">Comment ID</label>
+            <input
+              id="comment-id"
+              name="commentId"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              required
+            />
+            <button type="submit">S4 · Write and verify property</button>
+          </form>
+        </div>
+        <pre id="comment-result" role="status">Awaiting a fixture comment.</pre>
+      </section>
+
+      <section aria-labelledby="queue-title">
+        <div>
+          <h2 id="queue-title">Queue and Realtime</h2>
+          <p>Check event delivery separately from the billed Forge LLM loop.</p>
+          <div class="actions">
+            <button id="realtime" type="button">S5 · Send queue event</button>
+            <button id="tool-loop" type="button">
+              S3 · Run billed LLM probe
+            </button>
+          </div>
+        </div>
+        <pre id="queue-result" role="status">Awaiting a queue request.</pre>
+      </section>
+    </main>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

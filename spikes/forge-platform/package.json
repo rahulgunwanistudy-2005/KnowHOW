@@ -1,0 +1,29 @@
+{
+  "name": "knowhow-zero-forge-platform-probes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build ui --base=./",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src ui"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/events": "^2.0.10",
+    "@forge/kvs": "^1.0.0",
+    "@forge/llm": "^0.3.0",
+    "@forge/realtime": "^0.3.0",
+    "@forge/resolver": "^1.6.16",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.4",
+    "prettier": "^3.9.10",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.53.0",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,41 @@
+modules:
+  jira:globalPage:
+    - key: platform-probes
+      title: KNOWHOW ZERO Platform Probes
+      resource: probe-ui
+      resolver:
+        function: probe-resolver
+  function:
+    - key: probe-resolver
+      handler: index.handler
+    - key: probe-consumer
+      handler: index.consume
+      timeoutSeconds: 120
+  consumer:
+    - key: platform-queue-consumer
+      queue: platform-spike
+      function: probe-consumer
+  llm:
+    - key: tool-loop-probe
+      model:
+        - claude
+
+resources:
+  - key: probe-ui
+    path: ui/dist
+
+permissions:
+  scopes:
+    - read:page:confluence
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
