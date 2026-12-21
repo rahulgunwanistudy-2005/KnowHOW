@@ -1,0 +1,15 @@
+{
+  "name": "@knowhow/forge",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/events": "^2.0.10",
+    "@forge/llm": "^0.3.0",
+    "@forge/resolver": "^1.6.16",
+    "@forge/sql": "^3.0.0",
+    "@knowhow/engine": "*",
+    "zod": "^4.4.3",
+    "@forge/realtime": "^0.3.2"
+  }
+}
