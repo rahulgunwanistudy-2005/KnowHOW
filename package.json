@@ -1,0 +1,32 @@
+{
+  "name": "knowhow-zero",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "apps/forge",
+    "apps/forge/static/ui"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspace @knowhow/ui",
+    "dev": "npm run dev --workspace @knowhow/ui",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint packages/engine apps/forge && node scripts/check-ui-tokens.mjs",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "eslint": "^9.39.4",
+    "fast-check": "^4.3.0",
+    "prettier": "^3.9.10",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.53.0",
+    "vitest": "^3.2.7"
+  }
+}
