@@ -93,6 +93,10 @@ const outOfTokens = (error: unknown) =>
 const clock = () => new Date().toISOString();
 
 function safeMessage(error: unknown) {
+  if (error instanceof z.ZodError) {
+    const [issue] = error.issues;
+    return `A response had an unexpected format${issue?.path.length ? ` at ${issue.path.join(".")}` : ""}. Try again.`;
+  }
   return error instanceof Error
     ? error.message.slice(0, 400)
     : "Forge did not complete the request.";
@@ -714,11 +718,26 @@ async function seedJob(job: Job) {
     ],
   });
   await report("Starting the drills");
-  const known = new Set(
-    (await overview(owner)).map(({ value }) => value.issueKey),
+  const known = new Map(
+    (await overview(owner)).map(({ value }) => [value.issueKey, value]),
   );
   for (const { key, fixtureKey, component } of keys) {
-    if (known.has(key)) continue;
+    const previous = known.get(key);
+    if (previous?.status === "failed" && previous.confirmedAt) {
+      const attempt = randomUUID();
+      await updateExam(owner, previous.id, (exam) => ({
+        ...restartExam(exam, clock()),
+        attempt,
+      }));
+      await enqueue({
+        owner,
+        id: previous.id,
+        attempt,
+        phase: "drill",
+        group: job.id,
+      });
+    }
+    if (previous) continue;
     const issue = castIssue(await client.issue(key), cast);
     const facts = issue.resolution
       .map((source) => demoAnswerKey(fixtureKey, source))
