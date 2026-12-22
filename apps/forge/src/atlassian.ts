@@ -97,7 +97,10 @@ const page = z.object({
     createdAt: z.string(),
     authorId: z.string(),
   }),
-  body: z.object({ storage: z.object({ value: z.string() }) }).optional(),
+  // Confluence sends an empty body unless a format is requested.
+  body: z
+    .object({ storage: z.object({ value: z.string() }).optional() })
+    .optional(),
 });
 const responseHeaders = { Accept: "application/json" };
 const writeHeaders = { ...responseHeaders, "Content-Type": "application/json" };
@@ -324,7 +327,7 @@ export class Atlassian implements IssueSource, KnowledgeSource {
         )
           return null;
         const text = confluenceText(
-          record.body?.storage.value ?? "",
+          record.body?.storage?.value ?? "",
           record.title,
         );
         return text
@@ -644,7 +647,7 @@ export class Atlassian implements IssueSource, KnowledgeSource {
         try {
           const pages = await json(
             await this.user.requestConfluence(
-              route`/wiki/api/v2/spaces/${space}/pages?limit=40`,
+              route`/wiki/api/v2/spaces/${space}/pages?limit=40&sort=-modified-date`,
             ),
             z.object({
               results: z.array(page),
@@ -699,7 +702,7 @@ export class Atlassian implements IssueSource, KnowledgeSource {
                 );
                 return;
               }
-              const text = full.body?.storage.value ?? "";
+              const text = full.body?.storage?.value ?? "";
               if (text)
                 records.push({
                   id: `page-${full.id}-v${version}`,
@@ -948,7 +951,7 @@ export class Atlassian implements IssueSource, KnowledgeSource {
         id: `page-${full.id}-v${full.version.number}`,
         ref: full.id,
         title: full.title,
-        text: full.body?.storage.value ?? "",
+        text: full.body?.storage?.value ?? "",
         author: full.version.authorId,
         at: at(full.version.createdAt),
         source: "confluence",
