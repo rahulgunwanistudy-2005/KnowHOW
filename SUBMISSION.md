@@ -8,7 +8,7 @@
 
 **Demo video:** _add the public YouTube link_
 
-**Install link:** _add the Forge production link_
+**Install link:** [Install KNOWHOW ZERO on your Jira site](https://developer.atlassian.com/console/install/321943d2-60e2-4323-ad82-0e9f5f410a1b?signature=AYABeLrT6BHP9Um1HsVqEVKO8BUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB4P9ZpBLFNcLiLGlapEW0TwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGUS6GMRfk%2BqHs%2BvzgIBEIA7TDnIX%2FCBqyN4f9k1S5fIy%2FteEn%2Bai1Obmloy1SCawqiIAuG9IVjEDNGVBlrN%2Bs4alquUJW55rhXqAx0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFbQfcQ9oZuqYZgCIabLVsUAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM7jwP29S1XvuI6fWSAgEQgDuugAXCEmEIRzDCXNwzOZKSkCXWDDSziEd8QUmzNegpP26kCWOIu9jan6m%2FrX6XQihRNqMx1mKEp%2FsvmAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWGcOpwxP1hR9FM58heQe1EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwB5ecIiWf7%2BLHDzCoCARCAO7Ay0FRxBsPimhGhW6A1Or%2BZRQjIjxW6yU7x83Qy6KA3wPapNPgr0CXQa5HoDHX2YTv%2FY8XlasZCeVv4AgAAAAAMAAAQAAAAAAAAAAAAAAAAAMotFPmjlCqVEgITXnSTYcX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJXz9sNBKcfTscIANlGOi6zH9xXCnMCTsFMyy3j6V8MeGA0cLPZQVhgsFdpBEHoqQBR7m9VZMUq8ijh%2BVwjp6BPcqM%3D&product=jira&product=confluence)
 
 **Code:** https://github.com/rahulgunwanistudy-2005/KnowHOW
 
@@ -95,7 +95,7 @@ This is a small demo with four incidents. It shows that the loop works on a live
 
 You need a Jira site where you are an admin, with Confluence on the same site. A free Atlassian site works.
 
-1. Open the install link, choose your site and approve the permissions. Install it for Jira, then for Confluence.
+1. Open the install link, select **Get app**, choose your site and approve the permissions. Install it for Jira, then for Confluence.
 2. In Jira, open **Apps → KNOWHOW ZERO**.
 3. Choose a test project and a Confluence space, tick **Use the free model**, and select **Create demo company and run drills**. This adds five issues and four runbooks, then runs four drills. Give it a few minutes.
 4. Open **Ledger** and select **Show the breaking set**.

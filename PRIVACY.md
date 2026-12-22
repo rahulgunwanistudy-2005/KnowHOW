@@ -22,6 +22,7 @@ The app does not collect passwords or payment details, and it has no advertising
 
 - **Atlassian** hosts the app and its storage. If your admin sets a token budget, drills also use Atlassian's Forge LLM service.
 - **Groq** receives data only if your admin turns on the free fallback model. It then receives issue text, the fix being checked and matching Jira and Confluence passages. These can contain personal data that people wrote in them. The option is off by default. See Groq's [data policy](https://console.groq.com/docs/your-data).
+- **The developer** can see app logs, which record a random drill ID and the drill's progress. Error messages from the platform can also appear there. A site admin can turn off this access at admin.atlassian.com.
 
 Data is not sold, and it is not shared with anyone else.
 
