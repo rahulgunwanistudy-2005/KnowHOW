@@ -53,6 +53,22 @@ export function literalCandidates(text: string): string[] {
   return [...new Set(literals)].slice(0, 100);
 }
 
+/** Keep ranked passages, best first, within a small model's prompt limit. */
+export function fitPassages<T extends { text: string }>(
+  passages: T[],
+  limit = Infinity,
+): T[] {
+  let left = limit;
+  const kept = passages.filter(({ text }) => {
+    if (text.length > left) return false;
+    left -= text.length;
+    return true;
+  });
+  return kept.length || !passages.length
+    ? kept
+    : [{ ...passages[0], text: passages[0].text.slice(0, limit) }];
+}
+
 export function parseJson(text: string): unknown {
   return JSON.parse(
     text
@@ -80,11 +96,12 @@ export async function extractFacts(
   sources: readonly Passage[],
   llm: LlmClient,
 ): Promise<Fact[]> {
-  const resolution = sources.slice(0, 30).map(({ id, text }) => ({
-    id,
-    text: text.slice(0, 3600),
-    literals: literalCandidates(text),
-  }));
+  const resolution = fitPassages(
+    sources
+      .slice(0, 30)
+      .map(({ id, text }) => ({ id, text: text.slice(0, 3600) })),
+    llm.maxInputChars,
+  ).map((source) => ({ ...source, literals: literalCandidates(source.text) }));
   if (!resolution.length) return [];
   const reply = await llm.chat({
     model: "backup",

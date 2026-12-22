@@ -6,6 +6,7 @@ import {
   bootstrap90,
   confluenceText,
   extractFacts,
+  fitPassages,
   grade,
   hasLiterals,
   literalCandidates,
@@ -562,5 +563,42 @@ describe("departure solver", () => {
     expect(() => solve([], 0)).toThrow(RangeError);
     expect(bootstrap90([])).toBeNull();
     expect(bootstrap90([0.4])).toEqual([0.4, 0.4]);
+  });
+});
+
+describe("small-model limits", () => {
+  it("keeps the best passages that fit and never returns nothing", () => {
+    const passages = [40, 80, 30].map((size) => ({ text: "x".repeat(size) }));
+    expect(fitPassages(passages)).toEqual(passages);
+    expect(fitPassages(passages, 75)).toEqual([passages[0], passages[2]]);
+    expect(fitPassages(passages, 10)).toEqual([{ text: "x".repeat(10) }]);
+    expect(fitPassages([], 10)).toEqual([]);
+  });
+
+  it("resumes fact location without repeating model calls", async () => {
+    const known = {
+      factId: conceptual.id,
+      state: "ticket_only" as const,
+      sources: [],
+      knowers: [],
+    };
+    const saved: number[] = [];
+    const locations = await locateFacts(
+      [conceptual, literal],
+      [chunk],
+      issue,
+      {
+        chat: async () => {
+          throw new Error("No model call expected.");
+        },
+      },
+      [known],
+      async (value) => {
+        saved.push(value.length);
+      },
+    );
+    expect(locations[0]).toBe(known);
+    expect(locations[1].factId).toBe(literal.id);
+    expect(saved).toEqual([2]);
   });
 });

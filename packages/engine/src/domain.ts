@@ -89,6 +89,8 @@ export type Message =
   | { role: "tool"; content: string; callId: string; name: string };
 export type Usage = { input: number; output: number };
 export interface LlmClient {
+  /** Most document text one prompt may carry. Unlimited when absent. */
+  maxInputChars?: number;
   chat(input: {
     model: "backup" | "judge";
     messages: Message[];

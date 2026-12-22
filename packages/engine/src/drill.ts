@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BM25 } from "./corpus";
-import { hasLiterals, parseJson } from "./facts";
+import { fitPassages, hasLiterals, parseJson } from "./facts";
 import {
   planSchema,
   type Chunk,
@@ -83,13 +83,14 @@ export async function backup(
     },
   ];
   if (strategy === "single") {
-    const matches = index
-      .search(`${task.title} ${task.description}`)
-      .map(({ chunk }) => ({
+    const matches = fitPassages(
+      index.search(`${task.title} ${task.description}`).map(({ chunk }) => ({
         id: chunk.id,
         title: chunk.title,
         text: chunk.text,
-      }));
+      })),
+      llm.maxInputChars,
+    );
     messages.push({
       role: "user",
       content: JSON.stringify({
@@ -347,10 +348,17 @@ export async function locateFacts(
   today: Chunk[],
   issue: Issue,
   llm: LlmClient,
+  located: readonly FactLocation[] = [],
+  onLocated?: (locations: FactLocation[]) => Promise<void>,
 ): Promise<FactLocation[]> {
   const index = new BM25(today);
   const output: FactLocation[] = [];
   for (const fact of facts) {
+    const known = located.find(({ factId }) => factId === fact.id);
+    if (known) {
+      output.push(known);
+      continue;
+    }
     let hits: { chunk: Chunk; quote: string }[] = [];
     if (isLiteral(fact)) {
       hits = today
@@ -360,7 +368,10 @@ export async function locateFacts(
           quote: relevantExcerpt(chunk.text, fact.literals),
         }));
     } else if (today.length) {
-      const candidates = index.search(fact.text).map(({ chunk }) => chunk);
+      const candidates = fitPassages(
+        index.search(fact.text).map(({ chunk }) => chunk),
+        llm.maxInputChars,
+      );
       if (candidates.length) {
         const plan = {
           steps: candidates.map((chunk) => ({
@@ -411,6 +422,7 @@ export async function locateFacts(
         ...new Map(knowers.map((knower) => [knower.id, knower])).values(),
       ],
     });
+    await onLocated?.(output);
   }
   return output;
 }
@@ -470,8 +482,10 @@ export async function runExam(input: {
   llm: LlmClient;
   strategy?: "tools" | "single";
   previous?: Trial[];
+  located?: FactLocation[];
   onStage?: (stage: string) => Promise<void>;
   onTrial?: (trial: Trial) => Promise<void>;
+  onLocated?: (locations: FactLocation[]) => Promise<void>;
 }): Promise<ExamResult> {
   const { issue, facts, chunks, today, llm } = input;
   const positive = [
@@ -530,7 +544,14 @@ export async function runExam(input: {
     trials.push(trial);
   }
   await input.onStage?.("Locating facts");
-  const locations = await locateFacts(facts, today, issue, llm);
+  const locations = await locateFacts(
+    facts,
+    today,
+    issue,
+    llm,
+    input.located,
+    input.onLocated,
+  );
   await input.onStage?.("Solving");
   return {
     ...rollup(facts, trials),
