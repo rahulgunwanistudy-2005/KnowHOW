@@ -4,7 +4,7 @@
 
 - Strict TypeScript checking, ESLint, the UI token check, Vitest coverage and the production Vite build pass. Both Forge handlers also bundle locally for Node.js 24.
 - Property tests compare the departure solver against brute force and verify BM25 term-frequency ranking and literal normalisation. Regression tests cover held-out fix evidence, forged and unread citations, calibration, and queue redelivery and checkpoints.
-- The throwaway Forge probe app type-checks, lints and builds. Both manifests and handlers pass the Forge CLI client-side checks using temporary structural test IDs. The source manifests await actual registrations.
+- The throwaway Forge probe app type-checks, lints and builds. Both manifests and handlers pass the Forge CLI client-side checks using temporary structural test IDs. The main app is now registered. The probe app is not.
 - Chromium exercised the built preview over loopback. The local fixture provider uses the same snapshot, retrieval, grading and scoring engine as the Forge path. The walkthrough also checks recovery from a malformed component link and rejects an edited answer with a quote absent from its source.
 
 | Surface | Verified behavior | Screenshot |
@@ -23,20 +23,20 @@ Run `npm run coverage` for the local engine and mocked queue checks. To repeat t
 - Client tests cover JSON and tool requests, short and long rate limits, the shared per-minute allowance, truncated replies and a rejected key.
 - The manifest passes the Forge CLI's JSON schema with a placeholder app ID.
 - The Admin switch saves and survives a reload. It and the Replay's model label were checked in the local preview, using a temporary provider tag for the label.
-- No drill has run against the real free model yet. `npm run check:free-model` does that once a key is set.
+- On 22 December 2026, `npm run check:free-model` completed a real drill on sample issue KPAY-41 in 7 seconds with 6 calls. All 10 facts were graded, the positive control scored 80%, the negative control 0%, and recoverability was 40%. That run was local. A drill on an Atlassian site is still pending.
 
 ## Live Forge gates
 
 | Gate | Status |
 | --- | --- |
-| New Forge app ID, deployment and install link | Pending registration and access to an authenticated development site |
+| New Forge app ID, deployment and install link | Registered and deployed to the development environment on 22 December 2026. Installation pending a site. |
 | Optional Confluence and historical versions | Probe UI built. Live S1 and S2 pending. |
 | Billable tool loop and Realtime delivery | Probe UI built. Live S3 and S5 pending. Token budget and redelivery paths covered locally. |
-| Free model fallback | Pending a Groq key, `npm run check:free-model` and a drill on the development site with the token cap at zero |
+| Free model fallback | Local drill passed. Pending a drill on the development site with the token cap at zero. |
 | Jira comment property | Probe UI built. Live S4 pending. |
 | Clean-site walkthrough | Pending install link and a second site |
 | Rovo action execution and Interviewer | Manifest and handlers implemented. Live agent verification pending. |
-| Full `forge lint` | The Forge client-side linter reported zero errors and warnings for both apps in isolated test copies. The registered-app CLI gate remains pending. |
+| Full `forge lint` | Main app: zero errors, one warning. `app.rovo` metadata becomes mandatory for deployments on 5 January 2027, and Forge CLI 14.2.0 rejects the field, so adding it needs a newer CLI. Probe app: client-side checks only. |
 | Public video and Devpost submission | Draft assets are in [VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md) and [SUBMISSION.md](../SUBMISSION.md). Publishing remains pending. |
 
 On the fresh test site, connect Confluence, create a demo or select a resolved issue, confirm its answer key, wait for the drill, then inspect calibration and evidence in both themes. Set the token cap to zero with the fallback off and confirm the budget message. Use a deliberately incomplete positive control to verify that the unreliable state stays visible and is excluded from scoring. Restore the desired budget, capture a missing fact and re-run. Follow the [platform-probe matrix](../spikes/forge-platform/README.md) for individual receipts.
