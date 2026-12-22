@@ -190,8 +190,6 @@ permissions:
       allowImpersonation: true
     write:page:confluence:
       allowImpersonation: true
-    read:space:confluence:
-      allowImpersonation: true
     storage:app: {}
   external:
     fetch:

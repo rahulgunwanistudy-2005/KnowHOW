@@ -755,7 +755,7 @@ export class Atlassian implements IssueSource, KnowledgeSource {
     return result.permissions.ADMINISTER?.havePermission ?? false;
   }
 
-  /** Projects this person can create issues in, and spaces for runbooks. */
+  /** Projects this person can create issues in, and spaces by home page title. */
   async setupOptions() {
     const { values } = await json(
       await this.user.requestJira(
@@ -768,16 +768,26 @@ export class Atlassian implements IssueSource, KnowledgeSource {
     );
     let spaces: { id: string; name: string }[] = [];
     try {
+      // Top-level pages name their space, so no extra Confluence scope is needed.
       const response = await json(
         await this.user.requestConfluence(
-          route`/wiki/api/v2/spaces?limit=50&type=global&status=current`,
+          route`/wiki/api/v2/pages?limit=250&status=current&sort=id`,
         ),
         z.object({
-          results: z.array(z.object({ id: z.string(), name: z.string() })),
+          results: z.array(
+            z.object({
+              title: z.string(),
+              spaceId: z.string(),
+              parentId: z.string().nullish(),
+            }),
+          ),
         }),
         "List Confluence spaces",
       );
-      spaces = response.results.map(({ id, name }) => ({ id, name }));
+      const homes = new Map<string, string>();
+      for (const { spaceId, parentId, title } of response.results)
+        if (!parentId && !homes.has(spaceId)) homes.set(spaceId, title);
+      spaces = [...homes].slice(0, 50).map(([id, name]) => ({ id, name }));
     } catch {
       // Confluence is optional. Runbooks then become Jira issues.
     }
