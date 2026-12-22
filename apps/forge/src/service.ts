@@ -70,6 +70,7 @@ const jobSchema = z.object({
   phase: z.enum(["extract", "drill", "seed"]),
   attempt: examId,
   project: projectKey.optional(),
+  space: seedSchema.shape.space,
   // Jobs in one group run one at a time.
   group: examId.optional(),
   part: z.number().int().min(0).max(8).optional(),
@@ -534,10 +535,6 @@ export async function seed(owner: string, raw: unknown) {
   await save("site", "settings", "main", {
     ...config,
     fallback: config.fallback || allowFree,
-    spaces:
-      space && !config.spaces.includes(space)
-        ? [space, ...config.spaces].slice(0, 8)
-        : config.spaces,
   });
   const id = randomUUID();
   await save<SetupProgress>(owner, "setup", "main", {
@@ -545,7 +542,7 @@ export async function seed(owner: string, raw: unknown) {
     stage: "Starting",
   });
   try {
-    await enqueue({ owner, id, phase: "seed", attempt: id, project });
+    await enqueue({ owner, id, phase: "seed", attempt: id, project, space });
   } catch (error) {
     await save<SetupProgress>(owner, "setup", "main", {
       status: "failed",
@@ -610,11 +607,11 @@ async function seedJob(job: Job) {
           .replace(/<[^>]+>/g, "\n")
           .replace(/\n{2,}/g, "\n")
           .trim();
-        if (config.spaces.length) {
+        if (job.space) {
           return `wiki:${
             (
               await client.capturePage(
-                config.spaces[0],
+                job.space,
                 `Kestrel · ${project} · ${page.title}`,
                 text,
                 "Synthetic Kestrel Payments fixture.",
@@ -634,6 +631,13 @@ async function seedJob(job: Job) {
       },
     );
   }
+  // Search the space only now that it has accepted a page.
+  const current = await settings();
+  if (job.space && !current.spaces.includes(job.space))
+    await save("site", "settings", "main", {
+      ...current,
+      spaces: [job.space, ...current.spaces].slice(0, 8),
+    });
   const cast = await castFor(owner, project);
   const keys: { key: string; fixtureKey: string; component: Component }[] = [];
   for (const { issue, componentId } of fixture.issues) {

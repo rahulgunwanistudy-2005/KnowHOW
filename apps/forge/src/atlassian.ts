@@ -769,24 +769,41 @@ export class Atlassian implements IssueSource, KnowledgeSource {
     let spaces: { id: string; name: string }[] = [];
     try {
       // Top-level pages name their space, so no extra Confluence scope is needed.
-      const response = await json(
-        await this.user.requestConfluence(
-          route`/wiki/api/v2/pages?limit=250&status=current&sort=id`,
-        ),
-        z.object({
-          results: z.array(
-            z.object({
-              title: z.string(),
-              spaceId: z.string(),
-              parentId: z.string().nullish(),
-            }),
-          ),
-        }),
-        "List Confluence spaces",
-      );
       const homes = new Map<string, string>();
-      for (const { spaceId, parentId, title } of response.results)
-        if (!parentId && !homes.has(spaceId)) homes.set(spaceId, title);
+      let cursor = "";
+      for (let page = 0; page < 6; page += 1) {
+        const response = await json(
+          await this.user.requestConfluence(
+            cursor
+              ? route`/wiki/api/v2/pages?limit=250&status=current&sort=id&cursor=${cursor}`
+              : route`/wiki/api/v2/pages?limit=250&status=current&sort=id`,
+          ),
+          z.object({
+            results: z.array(
+              z.object({
+                title: z.string(),
+                spaceId: z.string(),
+                parentId: z.string().nullish(),
+                _links: z.object({ webui: z.string() }),
+              }),
+            ),
+            _links: z.object({ next: z.string().optional() }).optional(),
+          }),
+          "List Confluence spaces",
+        );
+        for (const { spaceId, parentId, title, _links } of response.results) {
+          const key = /^\/spaces\/([^/]+)/.exec(_links.webui)?.[1];
+          // Personal spaces and the company hub start with "~".
+          if (key && !key.startsWith("~") && !parentId && !homes.has(spaceId))
+            homes.set(spaceId, `${title} (${key})`);
+        }
+        const next = response._links?.next;
+        cursor = next
+          ? (new URL(next, "https://site.invalid").searchParams.get("cursor") ??
+            "")
+          : "";
+        if (!cursor) break;
+      }
       spaces = [...homes].slice(0, 50).map(([id, name]) => ({ id, name }));
     } catch {
       // Confluence is optional. Runbooks then become Jira issues.
