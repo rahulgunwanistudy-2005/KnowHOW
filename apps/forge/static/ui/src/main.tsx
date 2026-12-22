@@ -142,46 +142,49 @@ function App() {
       >
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <button className="brand" onClick={() => go("/")}>
-            <span className="brand-mark" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>
-              KNOWHOW<span className="brand-zero"> ZERO</span>
-            </span>
-          </button>
-          {context?.kind !== "issue" && (
-            <nav aria-label="Main navigation">
-              <button
-                aria-current={!admin ? "page" : undefined}
-                onClick={() => go("/")}
-              >
-                Components
-              </button>
-              {dashboard?.isAdmin && (
-                <button
-                  aria-current={admin ? "page" : undefined}
-                  onClick={() => go("/admin")}
-                >
-                  Admin
-                </button>
-              )}
-            </nav>
-          )}
-          {!inForge && (
-            <button
-              className="button quiet theme-button"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              {theme === "light" ? "Dark theme" : "Light theme"}
+      {/* Jira already names the app above the issue panel. */}
+      {!(inForge && context?.kind === "issue") && (
+        <header className="topbar">
+          <div className="topbar-inner">
+            <button className="brand" onClick={() => go("/")}>
+              <span className="brand-mark" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>
+                KNOWHOW<span className="brand-zero"> ZERO</span>
+              </span>
             </button>
-          )}
-        </div>
-      </header>
+            {context?.kind !== "issue" && (
+              <nav aria-label="Main navigation">
+                <button
+                  aria-current={!admin ? "page" : undefined}
+                  onClick={() => go("/")}
+                >
+                  Components
+                </button>
+                {dashboard?.isAdmin && (
+                  <button
+                    aria-current={admin ? "page" : undefined}
+                    onClick={() => go("/admin")}
+                  >
+                    Admin
+                  </button>
+                )}
+              </nav>
+            )}
+            {!inForge && (
+              <button
+                className="button quiet theme-button"
+                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              >
+                {theme === "light" ? "Dark theme" : "Light theme"}
+              </button>
+            )}
+          </div>
+        </header>
+      )}
       <main
         id="main"
         tabIndex={-1}
