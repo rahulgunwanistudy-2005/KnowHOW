@@ -903,12 +903,12 @@ function IncidentBriefing({
       <h2>
         {ready
           ? `The team’s notes cover ${value.component}`
-          : `${value.lost.length} of ${value.lost.length + value.recovered} steps that fixed ${value.component} before were never written down`}
+          : `A backup could not find ${value.lost.length} of the ${value.lost.length + value.recovered} steps that fixed ${value.component} last time`}
       </h2>
       <p>
-        A backup working from Jira and Confluence recovered{" "}
-        <strong>{percent(value.readiness)}</strong> of the last fix. Your
-        threshold is {percent(value.threshold)}.
+        Working from Jira and Confluence, it recovered{" "}
+        <strong>{percent(value.readiness)}</strong> of the fix. Your threshold
+        is {percent(value.threshold)}.
         {!ready &&
           value.busFactor.count === 1 &&
           " One person leaving would break it."}

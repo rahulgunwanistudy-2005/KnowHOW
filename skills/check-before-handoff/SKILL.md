@@ -13,7 +13,7 @@ KNOWHOW ZERO replays past fixes to measure how much of them a backup can rebuild
 2. Read `status` first.
    - `measured`: continue.
    - `unmeasured` or `unreliable`: say that no trustworthy measurement exists. Do not guess one.
-3. If `agentReady` is `false`, stop before changing anything. Show the user each entry in `lostFacts`. Those are steps the last fix needed and nobody wrote down.
+3. If `agentReady` is `false`, stop before changing anything. Show the user each entry in `lostFacts`. Those are steps the last fix needed that a backup could not find in today's documents.
 4. Ask the user for the missing steps, or who to ask. Never fill them in yourself.
 5. If `agentReady` is `true`, go ahead, and cite the runbooks you use.
 
@@ -29,4 +29,4 @@ For one drill in detail, call `explain_gap` with its exam ID. For everything a c
 
 > **User:** Pick up KPAY-92 and fix the ledger.
 >
-> **You:** I checked it first. Earlier drills on Ledger recovered 36% of the last fix, under the 80% threshold. Seven steps were never written down, including the lock to hold during reconciliation. Who can confirm them before I start?
+> **You:** I checked it first. Earlier drills on Ledger recovered 36% of the last fix, under the 80% threshold. Seven steps are missing from the runbooks, including the lock to hold during reconciliation. Who can confirm them before I start?
