@@ -51,7 +51,7 @@ export async function surface() {
     kind:
       context.moduleKey === "knowhow-admin"
         ? ("admin" as const)
-        : context.moduleKey === "knowhow-issue"
+        : ["knowhow-issue", "knowhow-context"].includes(context.moduleKey)
           ? ("issue" as const)
           : ("global" as const),
     issueKey: String(context.extension?.issue?.key ?? ""),

@@ -71,6 +71,34 @@ resolver.define("seed", ({ payload, context }) =>
 
 export const handler = resolver.getDefinitions();
 
+const lozenge = (label: string, type: string) => ({
+  status: { type: "lozenge", value: { label, type } },
+});
+
+/** The sidebar badge. An issue view must never break because of it. */
+export async function issueStatus(
+  payload: { extension?: { issue?: { key?: string } } },
+  context: CallerContext | undefined,
+) {
+  try {
+    const key = issueKey.parse(payload.extension?.issue?.key);
+    const { exam, briefing } = await service.issueContext(
+      account(context),
+      key,
+    );
+    const score = briefing?.readiness ?? exam?.readiness;
+    if (score === undefined || score === null || exam?.reliable === false)
+      return lozenge("Not measured", "default");
+    const { threshold } = await settings();
+    return lozenge(
+      `${Math.round(score * 100)}% ready`,
+      score >= threshold ? "success" : "removed",
+    );
+  } catch {
+    return lozenge("Not measured", "default");
+  }
+}
+
 const lookup = z
   .object({
     issueKey: issueKey.optional(),

@@ -12,6 +12,17 @@ modules:
       resource: ui
       resolver:
         function: resolver
+  # Always visible in the issue sidebar, with the component's readiness as a badge.
+  jira:issueContext:
+    - key: knowhow-context
+      title: KNOWHOW ZERO
+      label: Handover readiness
+      icon: resource:ui;mark.svg
+      resource: ui
+      resolver:
+        function: resolver
+      dynamicProperties:
+        function: issue-status
   jira:adminPage:
     - key: knowhow-admin
       title: KNOWHOW ZERO settings
@@ -32,6 +43,8 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: issue-status
+      handler: index.issueStatus
     - key: queue-handler
       handler: index.consume
       timeoutSeconds: 900

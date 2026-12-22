@@ -703,6 +703,7 @@ async function seedJob(job: Job) {
           type,
           label: "knowhow-demo",
           extraLabel: demoIncident.label,
+          assignee: owner,
           summary: demoIncident.title,
           text: demoIncident.description,
         })

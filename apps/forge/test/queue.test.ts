@@ -3,7 +3,7 @@ import type { Document, Fact, Issue, Message } from "@knowhow/engine";
 import { defaultSettings } from "../shared/contracts";
 import type { Component, Exam } from "../shared/contracts";
 import { restartExam, scorecard, summarise } from "../shared/presentation";
-import { checkRecoverability } from "../src/index";
+import { checkRecoverability, issueStatus } from "../src/index";
 import { ContinueLater } from "../src/free-model";
 import { consume, start } from "../src/service";
 
@@ -522,4 +522,13 @@ it("briefs an open issue from earlier drills on its component", async () => {
   await expect(
     checkRecoverability({ issueKey: "OTHER-9" }, { accountId: owner }),
   ).resolves.toBeDefined();
+});
+
+it("never breaks the issue sidebar when a badge cannot be computed", async () => {
+  await expect(issueStatus({}, undefined)).resolves.toEqual({
+    status: {
+      type: "lozenge",
+      value: { label: "Not measured", type: "default" },
+    },
+  });
 });
