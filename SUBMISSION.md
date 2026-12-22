@@ -4,7 +4,7 @@
 
 **Category:** Apps for Software Teams
 
-**Bonus categories:** Best Agents (Rovo), Best app with Atlassian MCP
+**Bonus category:** Best Agents (Rovo)
 
 **Demo video:** _add the public YouTube link_
 
@@ -87,7 +87,7 @@ This is a small demo with four incidents. It shows that the loop works on a live
 
 ![Drill Proctor answering on an open incident](docs/media/rovo.jpg)
 
-## Best app with Atlassian MCP
+## Also available through Atlassian MCP
 
 `check_recoverability`, `explain_gap` and `list_lost_facts` are declared as Forge MCP tools, so an agent outside Jira can run the same check before it takes a ticket. The open-source skill [`check-before-handoff`](skills/check-before-handoff/SKILL.md) tells an agent how to use them: check first, stop if the component isn't ready, and ask for the missing steps instead of inventing them.
 
