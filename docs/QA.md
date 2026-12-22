@@ -46,7 +46,7 @@ Tested on 22 December 2026 with development version 2.9.0, on a Jira and Conflue
 
 | Item | Status |
 | --- | --- |
-| Production deployment, install link and a clean second site | Pending |
+| Install link and a clean second site | Pending. Version 2.0.0 was deployed to production on 22 December 2026 and has not been installed on a site. |
 | Drills on Forge LLM | Covered by mocked tests. No paid tokens were used. |
 | Interviewer agent and capture tasks | Handlers and manifest in place |
 | MCP tools from an outside client | Declared and deployed. The tools share their handlers with the Rovo actions, and only `check_recoverability` has run live. |
