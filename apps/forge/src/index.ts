@@ -4,6 +4,7 @@ import { issueKey } from "../shared/contracts";
 import * as service from "./service";
 import { settings } from "./storage";
 
+export { reportPersonalData } from "./personal-data";
 export { consume } from "./service";
 
 const resolver = new Resolver();

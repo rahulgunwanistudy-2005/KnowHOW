@@ -40,9 +40,17 @@ modules:
     - key: drill-consumer
       queue: knowhow-drills
       function: queue-handler
+  scheduledTrigger:
+    # Atlassian asks apps that store account IDs to report them every 7 days.
+    - key: weekly-privacy-report
+      function: privacy-report
+      interval: week
   function:
     - key: resolver
       handler: index.handler
+    - key: privacy-report
+      handler: index.reportPersonalData
+      timeoutSeconds: 900
     - key: issue-status
       handler: index.issueStatus
     - key: queue-handler
@@ -204,6 +212,7 @@ permissions:
     write:page:confluence:
       allowImpersonation: true
     storage:app: {}
+    report:personal-data: {}
   external:
     fetch:
       backend:

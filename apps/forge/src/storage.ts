@@ -208,3 +208,49 @@ export async function trialCheckpoints<T>(owner: string, attempt: string) {
     .execute();
   return rows.map(unpack<T>);
 }
+
+export type StoredRow = {
+  owner: string;
+  bucket: string;
+  record_key: string;
+  revision: number;
+  payload: string;
+  touched: number | string;
+};
+
+/** Every stored record on the site, a few at a time because drills are large. */
+export async function* allRecords(): AsyncGenerator<StoredRow> {
+  await ensureStorage();
+  let last = ["", "", ""];
+  for (;;) {
+    const { rows } = await sql
+      .prepare<StoredRow>(
+        "SELECT owner, bucket, record_key, revision, payload, touched FROM kh_records WHERE (owner, bucket, record_key) > (?, ?, ?) ORDER BY owner, bucket, record_key LIMIT 10",
+      )
+      .bindParams(...last)
+      .execute();
+    if (!rows.length) return;
+    yield* rows;
+    const row = rows.at(-1)!;
+    last = [row.owner, row.bucket, row.record_key];
+  }
+}
+
+/** Keeps `touched`, so the record's age stays true after an erasure. */
+export async function rewrite(row: StoredRow, payload: string) {
+  const { rows } = await sql
+    .prepare<UpdateQueryResponse>(
+      "UPDATE kh_records SET payload = ?, revision = revision + 1 WHERE owner = ? AND bucket = ? AND record_key = ? AND revision = ?",
+    )
+    .bindParams(payload, row.owner, row.bucket, row.record_key, row.revision)
+    .execute();
+  return rows.affectedRows === 1;
+}
+
+export async function removeOwner(owner: string) {
+  await ensureStorage();
+  await sql
+    .prepare("DELETE FROM kh_records WHERE owner = ?")
+    .bindParams(owner)
+    .execute();
+}
