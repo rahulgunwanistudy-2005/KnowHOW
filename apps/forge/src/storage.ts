@@ -57,11 +57,13 @@ export async function get<T>(owner: string, bucket: string, key: string) {
 
 export async function list<T>(owner: string, bucket: string, limit = 50) {
   await ensureStorage();
+  // Forge SQL rejects a bound LIMIT, so the checked integer goes in the text.
+  const count = Math.min(Math.max(Math.trunc(limit) || 1, 1), 200);
   const { rows } = await sql
     .prepare<Row>(
-      "SELECT record_key, revision, payload FROM kh_records WHERE owner = ? AND bucket = ? ORDER BY touched DESC LIMIT ?",
+      `SELECT record_key, revision, payload FROM kh_records WHERE owner = ? AND bucket = ? ORDER BY touched DESC LIMIT ${count}`,
     )
-    .bindParams(owner, bucket, limit)
+    .bindParams(owner, bucket)
     .execute();
   return rows.map(unpack<T>);
 }
@@ -188,7 +190,7 @@ export async function overview(owner: string) {
   const { rows } = await sql
     .prepare<Row>(
       `SELECT record_key, revision,
-      JSON_REMOVE(payload, '$.issue.resolution', '$.result.trials', '$.result.chunks') AS payload
+      CAST(JSON_REMOVE(payload, '$.issue.resolution', '$.result.trials', '$.result.chunks') AS CHAR) AS payload
     FROM kh_records WHERE owner = ? AND bucket = 'exam' ORDER BY touched DESC LIMIT 60`,
     )
     .bindParams(owner)
