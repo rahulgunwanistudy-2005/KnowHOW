@@ -20,7 +20,11 @@ import {
   type Settings,
   type Start,
 } from "../../../shared/contracts";
-import { demoComponents, demoFixtures } from "../../../shared/fixtures";
+import {
+  demoComponents,
+  demoFixtures,
+  demoIncident,
+} from "../../../shared/fixtures";
 import {
   forViewer,
   restartExam,
@@ -303,7 +307,34 @@ export const localBackend: Backend = {
       ),
     )[0];
     const exam = state.exams.find(({ issueKey }) => issueKey === key);
+    const card =
+      key === "KPAY-92"
+        ? (await this.dashboard()).cards.find(
+            ({ component }) => component.label === demoIncident.label,
+          )
+        : undefined;
     return {
+      briefing:
+        card && card.readiness !== null
+          ? {
+              component: card.component.name,
+              readiness: card.readiness,
+              threshold: state.settings.threshold,
+              busFactor: card.busFactor,
+              recovered: card.survival.flatMap(({ facts }) =>
+                facts.filter(({ recovered }) => recovered),
+              ).length,
+              lost: card.survival.flatMap(({ id, facts }) =>
+                facts
+                  .filter(({ recovered }) => !recovered)
+                  .map(({ text }) => ({
+                    text,
+                    examId: id,
+                    issueKey: getExam(id).issueKey,
+                  })),
+              ),
+            }
+          : undefined,
       resolved: fixtures.issues.some(({ issue }) => issue.key === key),
       capture,
       exam: exam && summarise(exam),
@@ -387,6 +418,9 @@ export const localBackend: Backend = {
   },
   async saveSettings(settings) {
     save({ ...current(), settings: settingsSchema.parse(settings) });
+  },
+  async setupOptions() {
+    return { projects: [], spaces: [] };
   },
   async seed() {
     const state = current();

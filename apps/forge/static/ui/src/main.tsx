@@ -54,6 +54,20 @@ function App() {
     }
   }, []);
 
+  // Keep the overview live while setup or a drill is running.
+  const working =
+    dashboard?.setup?.status === "running" ||
+    dashboard?.cards.some(({ exams }) =>
+      exams.some(({ status }) =>
+        ["queued", "running", "extracting"].includes(status),
+      ),
+    );
+  useEffect(() => {
+    if (!inForge || !working || examId) return;
+    const timer = setTimeout(() => void refresh(), 5000);
+    return () => clearTimeout(timer);
+  }, [dashboard, working, examId, refresh]);
+
   useEffect(() => {
     const onHash = () => setPath(currentPath());
     window.addEventListener("hashchange", onHash);

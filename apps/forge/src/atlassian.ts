@@ -101,6 +101,7 @@ const page = z.object({
 });
 const responseHeaders = { Accept: "application/json" };
 const writeHeaders = { ...responseHeaders, "Content-Type": "application/json" };
+// `code` spans become Jira code marks. adfText turns them back into backticks.
 const adf = (value: string) => ({
   type: "doc",
   version: 1,
@@ -109,7 +110,18 @@ const adf = (value: string) => ({
     .filter(Boolean)
     .map((line) => ({
       type: "paragraph",
-      content: [{ type: "text", text: line }],
+      content: line
+        .split(/(`[^`]+`)/)
+        .filter(Boolean)
+        .map((text) =>
+          /^`[^`]+`$/.test(text)
+            ? {
+                type: "text",
+                text: text.slice(1, -1),
+                marks: [{ type: "code" }],
+              }
+            : { type: "text", text },
+        ),
     })),
 });
 type User = ReturnType<typeof api.asUser>;
@@ -743,6 +755,70 @@ export class Atlassian implements IssueSource, KnowledgeSource {
     return result.permissions.ADMINISTER?.havePermission ?? false;
   }
 
+  /** Projects this person can create issues in, and spaces for runbooks. */
+  async setupOptions() {
+    const { values } = await json(
+      await this.user.requestJira(
+        route`/rest/api/3/project/search?maxResults=50&action=create&orderBy=name`,
+      ),
+      z.object({
+        values: z.array(z.object({ key: z.string(), name: z.string() })),
+      }),
+      "List Jira projects",
+    );
+    let spaces: { id: string; name: string }[] = [];
+    try {
+      const response = await json(
+        await this.user.requestConfluence(
+          route`/wiki/api/v2/spaces?limit=50&type=global&status=current`,
+        ),
+        z.object({
+          results: z.array(z.object({ id: z.string(), name: z.string() })),
+        }),
+        "List Confluence spaces",
+      );
+      spaces = response.results.map(({ id, name }) => ({ id, name }));
+    } catch {
+      // Confluence is optional. Runbooks then become Jira issues.
+    }
+    return {
+      projects: values
+        .filter(({ key }) => projectKey.safeParse(key).success)
+        .map(({ key, name }) => ({ key, name })),
+      spaces,
+    };
+  }
+
+  /** The admin's issue type when the project has it, otherwise a plain task. */
+  async issueType(project: string) {
+    const { issueTypes } = await json(
+      await this.user.requestJira(
+        route`/rest/api/3/issue/createmeta/${projectKey.parse(project)}/issuetypes?maxResults=50`,
+      ),
+      z.object({
+        issueTypes: z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            subtask: z.boolean(),
+            hierarchyLevel: z.number().optional(),
+          }),
+        ),
+      }),
+      "Read Jira issue types",
+    );
+    const usable = issueTypes.filter(
+      ({ subtask, hierarchyLevel }) => !subtask && (hierarchyLevel ?? 0) === 0,
+    );
+    const choice =
+      usable.find(({ id }) => id === this.settings.taskType) ??
+      usable.find(({ name }) => /^task$/i.test(name)) ??
+      usable[0];
+    if (!choice)
+      throw new Error("This Jira project has no issue type you can create.");
+    return choice.id;
+  }
+
   async createIssue(input: {
     project: string;
     type: string;
@@ -752,24 +828,26 @@ export class Atlassian implements IssueSource, KnowledgeSource {
     extraLabel?: string;
     assignee?: string;
   }) {
-    const response = await this.user.requestJira(route`/rest/api/3/issue`, {
-      method: "POST",
-      headers: writeHeaders,
-      body: JSON.stringify({
-        fields: {
-          project: { key: input.project },
-          issuetype: { id: input.type },
-          summary: input.summary.slice(0, 240),
-          labels: input.extraLabel
-            ? [input.label, input.extraLabel]
-            : [input.label],
-          ...(input.assignee
-            ? { assignee: { accountId: input.assignee } }
-            : {}),
-          description: adf(input.text),
-        },
-      }),
-    });
+    const send = (assignee?: string) =>
+      this.user.requestJira(route`/rest/api/3/issue`, {
+        method: "POST",
+        headers: writeHeaders,
+        body: JSON.stringify({
+          fields: {
+            project: { key: input.project },
+            issuetype: { id: input.type },
+            summary: input.summary.slice(0, 240),
+            labels: input.extraLabel
+              ? [input.label, input.extraLabel]
+              : [input.label],
+            ...(assignee ? { assignee: { accountId: assignee } } : {}),
+            description: adf(input.text),
+          },
+        }),
+      });
+    let response = await send(input.assignee);
+    // Some projects refuse this assignee. The issue is still worth creating.
+    if (response.status === 400 && input.assignee) response = await send();
     return json(response, z.object({ key: issueKey }), "Create Jira issue");
   }
 
@@ -876,7 +954,8 @@ export class Atlassian implements IssueSource, KnowledgeSource {
       value
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;");
+        .replaceAll(">", "&gt;")
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>");
     const body = `<p>${escape(answer).replaceAll("\n", "<br />")}</p><p>${escape(provenance)}</p>`;
     const response = await this.user.requestConfluence(
       route`/wiki/api/v2/pages`,

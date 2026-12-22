@@ -64,11 +64,9 @@ resolver.define("createCaptureTask", ({ payload, context }) => {
   return service.createCaptureTask(account(context), id, factId);
 });
 resolver.define("saveSettings", ({ payload }) => service.saveSettings(payload));
+resolver.define("setupOptions", () => service.setupOptions());
 resolver.define("seed", ({ payload, context }) =>
-  service.seed(
-    account(context),
-    z.object({ project: z.string() }).parse(payload).project,
-  ),
+  service.seed(account(context), payload),
 );
 
 export const handler = resolver.getDefinitions();
@@ -79,8 +77,8 @@ const lookup = z
     componentId: z.string().trim().min(1).max(100).optional(),
   })
   .refine(
-    (input) => Boolean(input.issueKey) !== Boolean(input.componentId),
-    "Provide either an issue key or a component.",
+    (input) => !(input.issueKey && input.componentId),
+    "Provide an issue key or a component, not both.",
   );
 type ActionContext = CallerContext | undefined;
 
@@ -109,10 +107,28 @@ export async function checkRecoverability(
   const threshold = (await settings()).threshold;
   if (value.issueKey) {
     const result = await service.issueContext(owner, value.issueKey);
+    if (!result.exam && result.briefing) {
+      const { lost, readiness, busFactor, component } = result.briefing;
+      return {
+        status: "measured",
+        issueKey: value.issueKey,
+        basis: `This issue is open. The figures come from earlier drills on ${component}.`,
+        component,
+        recoverability: readiness,
+        threshold,
+        agentReady: readiness >= threshold,
+        busFactor: busFactor.count,
+        lostFacts: lost.map(({ text, issueKey }) => ({
+          text,
+          from: issueKey,
+        })),
+      };
+    }
     if (!result.exam)
       return {
         status: "unmeasured",
-        reason: "No completed drill is visible for this issue.",
+        reason:
+          "No completed drill is visible for this issue or its component.",
       };
     const drill = await service.exam(owner, result.exam.id);
     if (drill.status !== "complete")
@@ -141,7 +157,22 @@ export async function checkRecoverability(
       lostFacts: gaps(drill),
     };
   }
-  const card = (await service.dashboard(owner)).cards.find(
+  const { cards } = await service.dashboard(owner);
+  if (!value.componentId)
+    return {
+      status: cards.some(({ readiness }) => readiness !== null)
+        ? "measured"
+        : "unmeasured",
+      threshold,
+      components: cards.map((card) => ({
+        component: card.component.name,
+        recoverability: card.readiness,
+        agentReady: card.readiness !== null && card.readiness >= threshold,
+        busFactor: card.readiness === null ? null : card.busFactor.count,
+        busFactorMethod: card.busFactor.method,
+      })),
+    };
+  const card = cards.find(
     ({ component }) =>
       component.id === value.componentId ||
       component.name.toLowerCase() === value.componentId?.toLowerCase(),

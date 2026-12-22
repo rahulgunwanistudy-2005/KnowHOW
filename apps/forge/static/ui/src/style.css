@@ -450,6 +450,30 @@ tbody tr:hover {
 .compact {
   padding-block: var(--s2);
 }
+.setup {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.setup-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s2);
+  inline-size: min(100%, 44rem);
+}
+.setup .check {
+  align-items: start;
+  max-inline-size: 65ch;
+}
+.setup > p {
+  margin: 0;
+}
+.briefing {
+  justify-items: start;
+}
+.briefing .row-list {
+  inline-size: 100%;
+}
 .notice {
   margin-block-end: var(--s2);
   padding: var(--s2);

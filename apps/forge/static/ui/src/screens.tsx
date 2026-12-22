@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type {
+  Briefing,
   Candidate,
   Component,
   Dashboard,
   Exam,
   Scorecard,
   Settings,
+  SetupOptions,
 } from "../../../shared/contracts";
 import { issueKey, settingsSchema } from "../../../shared/contracts";
 import { backend, captureTask, inForge, interview } from "./backend";
@@ -95,6 +97,124 @@ export function StartForm({
   );
 }
 
+/** Creates the demo company on the live site and runs its drills. */
+function LiveSetup({
+  view,
+  onRefresh,
+}: {
+  view: Dashboard;
+  onRefresh: () => Promise<void>;
+}) {
+  const [options, setOptions] = useState<SetupOptions | null>(null);
+  const [error, setError] = useState("");
+  const [project, setProject] = useState("");
+  const [space, setSpace] = useState("");
+  const [allowFree, setAllowFree] = useState(false);
+  const hasModel = view.settings.dailyCap > 0 || view.settings.fallback;
+  useEffect(() => {
+    let alive = true;
+    void backend
+      .setupOptions()
+      .then((value) => {
+        if (!alive) return;
+        setOptions(value);
+        setProject(value.projects[0]?.key ?? "");
+      })
+      .catch((error: unknown) => {
+        if (alive)
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Could not read your Jira projects.",
+          );
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (view.setup?.status === "running")
+    return (
+      <div className="notice in-progress" role="status">
+        <i /> <span>{view.setup.stage}</span>
+        <small>Setting up Kestrel Payments. This takes about a minute.</small>
+      </div>
+    );
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
+  if (!options) return <p role="status">Reading your Jira projects…</p>;
+  if (!options.projects.length)
+    return (
+      <ErrorNotice>
+        Create a Jira project first, then reload this page.
+      </ErrorNotice>
+    );
+  return (
+    <div className="setup">
+      {view.setup?.status === "failed" && (
+        <ErrorNotice>{view.setup.error ?? "Setup stopped."}</ErrorNotice>
+      )}
+      <div className="setup-fields">
+        <label>
+          Jira project
+          <select
+            value={project}
+            onChange={(event) => setProject(event.target.value)}
+          >
+            {options.projects.map(({ key, name }) => (
+              <option key={key} value={key}>
+                {name} ({key})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Write runbooks to
+          <select
+            value={space}
+            onChange={(event) => setSpace(event.target.value)}
+          >
+            <option value="">Jira issues in the same project</option>
+            {options.spaces.map(({ id, name }) => (
+              <option key={id} value={id}>
+                Confluence: {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {!hasModel && view.fallbackReady && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={allowFree}
+            onChange={(event) => setAllowFree(event.target.checked)}
+          />
+          <span>
+            Use the free model. The Forge LLM budget is zero, so drills run on
+            an open model hosted by Groq. Issue text and matching passages leave
+            Atlassian. You can turn this off in Admin.
+          </span>
+        </label>
+      )}
+      <ErrorButton
+        label="Create demo company and run drills"
+        disabled={!project || !(hasModel || allowFree)}
+        action={async () => {
+          await backend.seed({
+            project,
+            space: space || undefined,
+            allowFree,
+          });
+          await onRefresh();
+        }}
+      />
+      <p className="muted">
+        Adds nine fictional issues and runbooks to the project you pick, then
+        replays four incidents. Choose a test project.
+      </p>
+    </div>
+  );
+}
+
 export function Organization({
   view,
   onPick,
@@ -148,6 +268,14 @@ export function Organization({
           <strong className="number">{percent(view.settings.threshold)}</strong>
         </div>
       </div>
+      {view.cards.length > 0 &&
+        view.setup &&
+        view.setup.status !== "done" &&
+        view.isAdmin && (
+          <section className="section-card empty">
+            <LiveSetup view={view} onRefresh={onRefresh} />
+          </section>
+        )}
       {view.cards.length > 0 ? (
         <section className="section-card">
           <div className="section-title">
@@ -236,11 +364,17 @@ export function Organization({
             />
           )}
           {!view.demo && view.isAdmin && (
-            <a className="button secondary" href="#/admin">
-              Configure components
-            </a>
+            <LiveSetup view={view} onRefresh={onRefresh} />
           )}
         </section>
+      )}
+      {!view.demo && !view.settings.dailyCap && !view.settings.fallback && (
+        <p className="notice">
+          No AI model is on yet, so a drill cannot run.{" "}
+          {view.isAdmin
+            ? "Set a Forge LLM budget or allow the free model in Admin."
+            : "Ask a Jira administrator to set a Forge LLM budget."}
+        </p>
       )}
       <section className="section-card launch">
         <div className="section-title">
@@ -498,7 +632,8 @@ export function Admin({
             />
           </label>
           <label>
-            Jira issue type ID <small>Capture tasks and Jira Runbooks</small>
+            Jira issue type ID{" "}
+            <small>Optional. Capture tasks use Task when this is blank</small>
             <input
               inputMode="numeric"
               value={settings.taskType ?? ""}
@@ -695,11 +830,13 @@ export function Admin({
           <ErrorButton
             label="Create demo company"
             action={async () => {
-              await backend.seed(seedProject || undefined);
+              await backend.seed(
+                data.demo ? undefined : { project: seedProject },
+              );
               setNotice(
                 data.demo
                   ? "Kestrel Payments is ready."
-                  : "Kestrel Payments seed job queued.",
+                  : "Creating Kestrel Payments. Follow progress on the Components page.",
               );
               await refresh();
             }}
@@ -746,6 +883,62 @@ export function Admin({
         )}
       </section>
     </>
+  );
+}
+
+/** Shown on an open issue, before someone takes the work. */
+function IncidentBriefing({
+  value,
+  onOpen,
+}: {
+  value: Briefing;
+  onOpen: (id: string) => void;
+}) {
+  const ready = value.readiness >= value.threshold;
+  return (
+    <section className="admin-section section-card briefing">
+      <Pill tone={ready ? "good" : "warning"}>
+        {ready ? "Ready to hand over" : "Not ready to hand over"}
+      </Pill>
+      <h2>
+        {ready
+          ? `The team’s notes cover ${value.component}`
+          : `${value.lost.length} of ${value.lost.length + value.recovered} steps that fixed ${value.component} before were never written down`}
+      </h2>
+      <p>
+        A backup working from Jira and Confluence recovered{" "}
+        <strong>{percent(value.readiness)}</strong> of the last fix. Your
+        threshold is {percent(value.threshold)}.
+        {!ready &&
+          value.busFactor.count === 1 &&
+          " One person leaving would break it."}
+      </p>
+      {value.lost.length > 0 && (
+        <>
+          <h3>Ask about these before you start</h3>
+          <ul className="row-list">
+            {value.lost.slice(0, 4).map(({ text, examId, issueKey }) => (
+              <li key={`${examId}-${text}`}>
+                <button
+                  className="component-link"
+                  onClick={() => onOpen(examId)}
+                >
+                  <span>{text.replaceAll("`", "")}</span>
+                  <small>
+                    From <code>{issueKey}</code>
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {value.lost.length > 4 && (
+            <p className="muted">
+              {value.lost.length - 4} more in the full drill.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -824,6 +1017,8 @@ export function IssuePanel({
       </section>
     );
   }
+  if (state.briefing)
+    return <IncidentBriefing value={state.briefing} onOpen={onOpen} />;
   return (
     <section className="admin-section section-card">
       <h2>

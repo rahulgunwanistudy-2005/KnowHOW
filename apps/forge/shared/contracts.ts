@@ -76,6 +76,36 @@ export const captureSchema = z.object({
   answer: z.string().trim().min(12).max(8000),
 });
 
+export const seedSchema = z.object({
+  project: projectKey,
+  space: z
+    .string()
+    .regex(/^\d{1,30}$/)
+    .optional(),
+  allowFree: z.boolean().default(false),
+});
+
+export type Seed = z.input<typeof seedSchema>;
+export type SetupOptions = {
+  projects: { key: string; name: string }[];
+  spaces: { id: string; name: string }[];
+};
+/** Progress of the live demo setup. */
+export type SetupProgress = {
+  status: "running" | "done" | "failed";
+  stage: string;
+  error?: string;
+};
+/** What a component's drills say about an issue nobody has fixed yet. */
+export type Briefing = {
+  component: string;
+  readiness: number;
+  threshold: number;
+  busFactor: BusFactor;
+  lost: { text: string; examId: string; issueKey: string }[];
+  recovered: number;
+};
+
 export type Component = z.infer<typeof componentSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Start = z.infer<typeof startSchema>;
@@ -156,6 +186,7 @@ export type Dashboard = {
   fallbackReady: boolean;
   isAdmin: boolean;
   demo: boolean;
+  setup?: SetupProgress;
   audit: { action: string; target: string; status: string; at: string }[];
 };
 
@@ -167,6 +198,7 @@ export interface Backend {
     resolved: boolean;
     exam?: ExamSummary;
     capture?: { id: string; factId: string; text: string };
+    briefing?: Briefing;
   }>;
   start(value: Start): Promise<{ id: string }>;
   confirm(value: Confirm): Promise<Exam>;
@@ -174,6 +206,7 @@ export interface Backend {
   capture(value: Capture): Promise<Exam>;
   createCaptureTask(id: string, factId: string): Promise<Exam>;
   saveSettings(value: Settings): Promise<void>;
-  seed(project?: string): Promise<void>;
+  setupOptions(): Promise<SetupOptions>;
+  seed(value?: Seed): Promise<void>;
   resetDemo(): Promise<void>;
 }

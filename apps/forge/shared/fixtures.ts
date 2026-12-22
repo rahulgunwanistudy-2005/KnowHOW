@@ -1,4 +1,10 @@
-import type { Document, Issue, Passage } from "@knowhow/engine";
+import {
+  literalCandidates,
+  type Document,
+  type Fact,
+  type Issue,
+  type Passage,
+} from "@knowhow/engine";
 import type { Component } from "./contracts";
 
 const project = "KPAY";
@@ -136,6 +142,55 @@ const specs: {
     ],
   },
 ];
+
+/** An unresolved incident, so the issue panel has something to warn about. */
+export const demoIncident = {
+  title: "Ledger is double-posting again after this morning's replay",
+  description:
+    "Customers were charged once but the ledger shows two postings. Finance needs the balances corrected before the 18:00 close.",
+  label: "ledger",
+};
+
+const fictional = (id: Person) => ({
+  id: `demo:${id}`,
+  name: `${people[id]} (fictional)`,
+});
+/** The fix record as separate comments, one per fictional engineer. */
+export const demoThread = (key: string) => {
+  const spec = specs.find((entry) => entry.key === key)!;
+  const reviewers = [
+    ...new Set(spec.facts.flatMap(({ reviewers }) => reviewers ?? [])),
+  ];
+  return [
+    {
+      author: fictional(spec.resolver),
+      text: spec.facts.map(({ text }) => text).join("\n"),
+    },
+    ...reviewers.map((id) => ({
+      author: fictional(id),
+      text: spec.facts
+        .filter(({ reviewers }) => reviewers?.includes(id))
+        .map(({ text }) => text)
+        .join("\n"),
+    })),
+  ];
+};
+
+/** The demo's own answer key, checked against the comments that were written. */
+export const demoAnswerKey = (key: string, source: Passage): Fact[] =>
+  specs
+    .find((entry) => entry.key === key)!
+    .facts.map(({ text }, index) => ({
+      id: `fact-${index + 1}`,
+      text,
+      kind: "literal",
+      literals: [...text.matchAll(/`([^`]+)`/g)].flatMap((match) =>
+        literalCandidates(match[0]).slice(0, 1),
+      ),
+      critical: true,
+      sourceId: source.id,
+      quote: text,
+    }));
 
 function passage(
   id: string,

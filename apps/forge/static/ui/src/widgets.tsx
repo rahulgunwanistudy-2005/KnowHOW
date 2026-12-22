@@ -44,11 +44,13 @@ export function ErrorButton({
   label,
   action,
   secondary = false,
+  disabled = false,
   children,
 }: {
   label: string;
   action: () => Promise<unknown>;
   secondary?: boolean;
+  disabled?: boolean;
   children?: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
@@ -57,7 +59,7 @@ export function ErrorButton({
     <span className="async-action">
       <button
         className={secondary ? "button secondary" : "button"}
-        disabled={pending}
+        disabled={pending || disabled}
         onClick={async () => {
           setPending(true);
           setError("");

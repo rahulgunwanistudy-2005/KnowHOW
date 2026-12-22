@@ -24,7 +24,8 @@ const forgeBackend: Backend = {
   capture: (input) => call("capture", input),
   createCaptureTask: (id, factId) => call("createCaptureTask", { id, factId }),
   saveSettings: (input) => call("saveSettings", input),
-  seed: (project) => call("seed", { project }),
+  setupOptions: () => call("setupOptions"),
+  seed: (value) => call("seed", value),
   resetDemo: async () => {
     throw new Error("Seeded Jira issues can be managed in the test project.");
   },

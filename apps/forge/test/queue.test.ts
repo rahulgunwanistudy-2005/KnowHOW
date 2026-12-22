@@ -454,3 +454,72 @@ it("reads the caller of a Rovo action from the principal", async () => {
     ),
   ).resolves.toMatchObject({ status: "unmeasured" });
 });
+
+const people = [
+  { id: "demo:priya", name: "Priya (fictional)" },
+  { id: "demo:mei", name: "Mei (fictional)" },
+];
+
+it("credits demo comments to the fictional engineers who wrote them", async () => {
+  fake.records.set(path, exam);
+  fake.records.set(`${owner}/cast/PAY`, {
+    "PAY-1": people[0],
+    "PAY-1/fix": people[1],
+  });
+  await consume({ body: { owner, id, attempt, phase: "extract" } });
+  expect(fake.records.get(path)).toMatchObject({
+    issue: {
+      resolver: "demo:priya",
+      resolution: [{ author: "demo:mei", authorName: "Mei (fictional)" }],
+    },
+  });
+});
+
+it("briefs an open issue from earlier drills on its component", async () => {
+  fake.records.set(path, {
+    ...exam,
+    issue,
+    status: "complete",
+    facts: [fact, { ...fact, id: "fact-2", text: "Hold `ledger_lock`." }],
+    result: {
+      reliable: true,
+      examples: 2,
+      recoverability: 0.5,
+      positive: 1,
+      negative: 0,
+      trialScores: [0.5, 0.5, 0.5],
+      trials: [],
+      chunks: [],
+      verdicts: [
+        { factId: "fact-1", outcome: "recovered", method: "literal" },
+        { factId: "fact-2", outcome: "missing", method: "literal" },
+      ],
+      locations: ["fact-1", "fact-2"].map((factId) => ({
+        factId,
+        state: "ticket_only",
+        sources: [],
+        knowers: [{ id: "a", ref: "PAY-1" }],
+      })),
+    },
+  });
+  fake.getIssue.mockImplementation(async (key: string) => ({
+    key,
+    fields: {
+      project: { key: "PAY" },
+      labels: ["ledger"],
+      ...(key === issue.key ? { resolutiondate: issue.resolvedAt } : {}),
+    },
+  }));
+  await expect(
+    checkRecoverability({ issueKey: "PAY-9" }, { accountId: owner }),
+  ).resolves.toMatchObject({
+    status: "measured",
+    component: "Ledger",
+    recoverability: 0.5,
+    agentReady: false,
+    lostFacts: [{ text: "Hold `ledger_lock`.", from: "PAY-1" }],
+  });
+  await expect(
+    checkRecoverability({ issueKey: "OTHER-9" }, { accountId: owner }),
+  ).resolves.toBeDefined();
+});
