@@ -469,6 +469,24 @@ export function Admin({
               {settings.dailyCap ? "Budget configured" : "Disabled by budget"}
             </Pill>
           </div>
+          <div>
+            <span className="label">Free fallback model</span>
+            <Pill
+              tone={
+                !settings.fallback
+                  ? "neutral"
+                  : data.fallbackReady
+                    ? "good"
+                    : "warning"
+              }
+            >
+              {!settings.fallback
+                ? "Off"
+                : data.fallbackReady
+                  ? "Ready"
+                  : "API key missing"}
+            </Pill>
+          </div>
         </div>
         <div className="admin-fields">
           <label>
@@ -547,7 +565,24 @@ export function Admin({
             />
             Show knower names inside fact details
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.fallback}
+              aria-describedby="fallback-note"
+              onChange={(event) =>
+                setSettings({ ...settings, fallback: event.target.checked })
+              }
+            />
+            Use a free model when Forge LLM tokens run out
+          </label>
         </div>
+        <p className="muted" id="fallback-note">
+          Drills run on Forge LLM first. With this on, a drill that runs out of
+          tokens restarts on an open model hosted by Groq. That sends the issue
+          text and matching Jira and Confluence passages to Groq, outside
+          Atlassian.
+        </p>
         <p className="budget">
           Today’s usage <strong>{data.usedToday.toLocaleString()}</strong> /{" "}
           {settings.dailyCap.toLocaleString()} tokens{" "}

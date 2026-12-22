@@ -429,6 +429,16 @@ export function Replay({
                 {result.reliable ? "Passed" : "Unreliable"}
               </Pill>
             </div>
+            {exam.resultProvider && (
+              <div>
+                <span className="label">Model</span>
+                <Pill>
+                  {exam.resultProvider === "free"
+                    ? "Free fallback · Groq"
+                    : "Forge LLM"}
+                </Pill>
+              </div>
+            )}
           </div>
           {!result.reliable && (
             <ErrorNotice>
@@ -471,8 +481,8 @@ export function Replay({
             )}
             {tokenCount > 0 && (
               <p>
-                {tokenCount.toLocaleString()} Forge LLM tokens across all trials
-                and controls.
+                {tokenCount.toLocaleString()} model tokens across all trials and
+                controls.
               </p>
             )}
             {trials.map((trial) => (

@@ -251,7 +251,7 @@ td,
   overflow: hidden;
 }
 .replay-metrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 }
 .metrics > div {
   padding: var(--s3) var(--s4);
@@ -702,7 +702,7 @@ textarea {
 .admin-fields,
 .setup-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s2);
 }
 .setup-grid > div {
