@@ -131,6 +131,10 @@ export async function checkRecoverability(
       status: "measured",
       issueKey: value.issueKey,
       mode: drill.resultMode ?? drill.mode,
+      model:
+        drill.resultProvider === "free"
+          ? "Free fallback model on Groq"
+          : "Forge LLM",
       recoverability: drill.result.recoverability,
       threshold,
       agentReady: drill.result.recoverability >= threshold,

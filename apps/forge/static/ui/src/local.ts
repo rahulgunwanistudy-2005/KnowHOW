@@ -268,6 +268,7 @@ export const localBackend: Backend = {
       settings: state.settings,
       cards,
       usedToday: 0,
+      fallbackReady: false,
       isAdmin: true,
       demo: true,
       audit: state.audit,

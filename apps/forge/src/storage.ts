@@ -150,6 +150,7 @@ export async function usageToday() {
 }
 
 export class BudgetReached extends Error {
+  readonly code = "KNOWHOW_DAILY_CAP";
   constructor() {
     super("Daily Forge LLM token budget reached. It resets at midnight UTC.");
   }

@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint packages/engine apps/forge && node scripts/check-ui-tokens.mjs",
     "test": "vitest run",
+    "check:free-model": "node --env-file=.env node_modules/vitest/vitest.mjs run apps/forge/test/free-model.live.test.ts",
     "coverage": "vitest run --coverage"
   },
   "devDependencies": {

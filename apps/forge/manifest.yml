@@ -189,6 +189,12 @@ permissions:
     write:page:confluence:
       allowImpersonation: true
     storage:app: {}
+  external:
+    fetch:
+      backend:
+        # Free fallback model. Called only when an admin turns it on and Forge LLM tokens run out.
+        - address: api.groq.com
+          inScopeEUD: true
 
 app:
   runtime:

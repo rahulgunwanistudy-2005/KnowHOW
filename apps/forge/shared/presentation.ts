@@ -76,6 +76,7 @@ export function restartExam(exam: Exam, startedAt: string): Exam {
     startedAt,
     error: undefined,
     tokens: 0,
+    provider: undefined,
   };
 }
 

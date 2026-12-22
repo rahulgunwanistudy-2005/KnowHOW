@@ -7,6 +7,8 @@ import {
   runExam,
   snapshot,
   type Chunk,
+  type FactLocation,
+  type LlmClient,
   type Trial,
 } from "@knowhow/engine";
 import {
@@ -29,6 +31,12 @@ import {
   summarise,
 } from "../shared/presentation";
 import { Atlassian, AtlassianError, resolvedOn } from "./atlassian";
+import {
+  ContinueLater,
+  freeModel,
+  freeModelReady,
+  freeModels,
+} from "./free-model";
 import { forgeModel } from "./model";
 import { progressToken, publishProgress } from "./progress";
 import {
@@ -51,12 +59,20 @@ const jobSchema = z.object({
   phase: z.enum(["extract", "drill", "seed"]),
   attempt: examId,
   project: projectKey.optional(),
+  part: z.number().int().min(0).max(8).optional(),
 });
 type Job = z.infer<typeof jobSchema>;
 type StoredExam = Exam & { attempt: string };
 type Checkpoints = { chunks: Chunk[]; today: Chunk[]; warnings: string[] };
 type Audit = Dashboard["audit"][number] & { receipt?: string };
 type TaskLink = { owner: string; id: string; factId: string; text: string };
+// Our own daily cap, and Atlassian's hourly Forge LLM quota.
+const outOfTokens = (error: unknown) =>
+  error instanceof Error &&
+  "code" in error &&
+  ["KNOWHOW_DAILY_CAP", "FORGE_LLMS_USAGE_QUOTA_EXCEEDED"].includes(
+    String(error.code),
+  );
 const clock = () => new Date().toISOString();
 
 function safeMessage(error: unknown) {
@@ -171,6 +187,7 @@ export async function dashboard(owner: string): Promise<Dashboard> {
     settings: config,
     cards,
     usedToday,
+    fallbackReady: freeModelReady(),
     demo: false,
     audit: audit.map(({ value }) => value),
     isAdmin: await atlassian.admin(),
@@ -265,6 +282,7 @@ export async function confirm(owner: string, input: unknown) {
       confirmedAt: clock(),
       status: "queued",
       stage: "Queued",
+      provider: undefined,
       attempt,
     };
   });
@@ -530,6 +548,8 @@ async function seedJob(job: Job) {
 }
 
 export async function consume(event: { body: unknown }) {
+  // Forge stops the job at 900 seconds. Leave time for one last call and its checkpoint.
+  const deadline = Date.now() + 780_000;
   const job = jobSchema.parse(event.body);
   const { owner, id, attempt, phase } = job;
   if (phase === "seed") {
@@ -555,15 +575,56 @@ export async function consume(event: { body: unknown }) {
   try {
     const config = await settings();
     const client = new Atlassian(config, owner);
+    // Forge LLM runs first. Only running out of tokens moves a drill to the free model.
+    // The whole step restarts there, so one drill never mixes models.
+    const forgeFirst = async <T>(
+      run: (llm: LlmClient, free: boolean) => Promise<T>,
+    ) => {
+      if (record.value.provider !== "free") {
+        try {
+          return await run(forgeModel, false);
+        } catch (error) {
+          if (!config.fallback || !outOfTokens(error)) throw error;
+          if (!freeModelReady())
+            throw new Error(
+              `${safeMessage(error)} The free fallback has no API key configured.`,
+            );
+        }
+        await checkpoint("Forge LLM tokens used up. Switching to free model", {
+          provider: "free",
+          tokens: 0,
+        });
+      } else if (!config.fallback) {
+        throw new Error("An admin turned off the free fallback model.");
+      }
+      return run(freeModel(deadline), true);
+    };
     if (phase === "extract") {
       const issue = await client.issue(record.value.issueKey);
-      const facts = await extractFacts(issue.resolution, forgeModel);
+      const { facts, free, shortened } = await forgeFirst(
+        async (llm, free) => ({
+          facts: await extractFacts(issue.resolution, llm),
+          free,
+          shortened:
+            issue.resolution.reduce((sum, { text }) => sum + text.length, 0) >
+            (llm.maxInputChars ?? Infinity),
+        }),
+      );
+      const warnings = [
+        ...(issue.warnings ?? []),
+        ...(shortened
+          ? [
+              "The free model read only part of this long resolution thread. Check the answer key for missing facts.",
+            ]
+          : []),
+      ];
       await checkpoint("Confirm the answer key", {
-        issue,
+        issue: { ...issue, warnings },
         facts,
         status: "confirm",
-        warnings: issue.warnings ?? [],
-        extractor: "forge-sonnet-v1",
+        warnings,
+        provider: free ? "free" : "forge",
+        extractor: free ? `${freeModels.backup}-v1` : "forge-sonnet-v1",
       });
       return;
     }
@@ -623,32 +684,41 @@ export async function consume(event: { body: unknown }) {
       if (Buffer.byteLength(JSON.stringify(input)) <= 600_000)
         await insert(owner, "snapshot", attempt, input);
     }
-    const previous = (await trialCheckpoints<Trial>(owner, attempt)).map(
-      ({ value }) => value,
-    );
-    let tokens = previous.reduce(
-      (sum, trial) => sum + trial.usage.input + trial.usage.output,
-      0,
-    );
-    const result = await runExam({
-      issue,
-      facts,
-      chunks: input.chunks,
-      today: input.today,
-      llm: forgeModel,
-      strategy: config.strategy,
-      previous,
-      onStage: (stage) => checkpoint(stage),
-      onTrial: async (trial) => {
-        await insert(
-          owner,
-          "trial",
-          `${attempt}:${trial.kind}:${trial.number}`,
-          trial,
-        );
-        tokens += trial.usage.input + trial.usage.output;
-        await checkpoint("Trial graded", { tokens });
-      },
+    const { chunks, today } = input;
+    const { result, free } = await forgeFirst(async (llm, free) => {
+      const runKey = free ? `${attempt}-free` : attempt;
+      const previous = (await trialCheckpoints<Trial>(owner, runKey)).map(
+        ({ value }) => value,
+      );
+      let tokens = previous.reduce(
+        (sum, trial) => sum + trial.usage.input + trial.usage.output,
+        0,
+      );
+      const located = await get<FactLocation[]>(owner, "located", runKey);
+      const result = await runExam({
+        issue,
+        facts,
+        chunks,
+        today,
+        llm,
+        // One call per trial keeps a drill inside the free request limits.
+        strategy: free ? "single" : config.strategy,
+        previous,
+        located: located?.value,
+        onStage: (stage) => checkpoint(stage),
+        onTrial: async (trial) => {
+          await insert(
+            owner,
+            "trial",
+            `${runKey}:${trial.kind}:${trial.number}`,
+            trial,
+          );
+          tokens += trial.usage.input + trial.usage.output;
+          await checkpoint("Trial graded", { tokens });
+        },
+        onLocated: (locations) => save(owner, "located", runKey, locations),
+      });
+      return { result, free };
     });
     const mentioned = new Set(
       result.trials.flatMap(({ plan }) =>
@@ -666,6 +736,8 @@ export async function consume(event: { body: unknown }) {
       result,
       resultMode: record.value.mode,
       resultAt: completedAt,
+      provider: free ? "free" : "forge",
+      resultProvider: free ? "free" : "forge",
       error: undefined,
       warnings: input.warnings,
       trend: [
@@ -676,6 +748,11 @@ export async function consume(event: { body: unknown }) {
       ].slice(-16),
     });
   } catch (error) {
+    const part = (job.part ?? 0) + 1;
+    if (error instanceof ContinueLater && part <= 8) {
+      await enqueue({ ...job, part });
+      return;
+    }
     console.error(
       JSON.stringify({ drill_id: id, stage: phase, error: safeMessage(error) }),
     );

@@ -4,6 +4,7 @@ import { defaultSettings } from "../shared/contracts";
 import type { Component, Exam } from "../shared/contracts";
 import { restartExam, scorecard, summarise } from "../shared/presentation";
 import { checkRecoverability } from "../src/index";
+import { ContinueLater } from "../src/free-model";
 import { consume, start } from "../src/service";
 
 const fake = vi.hoisted(() => ({
@@ -12,8 +13,21 @@ const fake = vi.hoisted(() => ({
   issue: vi.fn(),
   documents: vi.fn(),
   getIssue: vi.fn(),
+  free: vi.fn(),
+  push: vi.fn(),
+  fallback: false,
+  keyReady: true,
 }));
-vi.mock("@forge/events", () => ({ Queue: vi.fn() }));
+vi.mock("@forge/events", () => ({
+  Queue: class {
+    push = fake.push;
+  },
+}));
+vi.mock("../src/free-model", async (original) => ({
+  ...(await original<typeof import("../src/free-model")>()),
+  freeModelReady: () => fake.keyReady,
+  freeModel: () => ({ maxInputChars: 8000, chat: fake.free }),
+}));
 vi.mock("@forge/resolver", () => ({
   default: class {
     define() {}
@@ -49,6 +63,9 @@ vi.mock("../src/storage", () => ({
     fake.records.set(path, value);
     return true;
   },
+  save: async (owner: string, bucket: string, key: string, value: unknown) => {
+    fake.records.set(`${owner}/${bucket}/${key}`, structuredClone(value));
+  },
   trialCheckpoints: async (owner: string, attempt: string) =>
     [...fake.records].flatMap(([path, value]) =>
       path.startsWith(`${owner}/trial/${attempt}:`)
@@ -67,6 +84,7 @@ vi.mock("../src/storage", () => ({
     ],
     strategy: "single",
     dailyCap: 100000,
+    fallback: fake.fallback,
   }),
   updateExam: async (
     owner: string,
@@ -138,6 +156,10 @@ const doc: Document = {
 beforeEach(() => {
   fake.records.clear();
   fake.model.mockReset();
+  fake.free.mockReset();
+  fake.push.mockReset();
+  fake.fallback = false;
+  fake.keyReady = true;
   fake.documents
     .mockReset()
     .mockResolvedValue({ records: [doc], warnings: [] });
@@ -150,27 +172,27 @@ beforeEach(() => {
       resolutiondate: issue.resolvedAt,
     },
   });
-  fake.model.mockImplementation(
-    async ({ messages }: { messages: Message[] }) => {
-      const payload = JSON.parse(messages[1].content);
-      const content = payload.documents
-        ? {
-            steps: payload.documents.map(
-              ({ id, text }: { id: string; text: string }) => ({
-                text,
-                citations: [id],
-              }),
-            ),
-            unknowns: [],
-          }
-        : { facts: [fact] };
-      return {
-        text: JSON.stringify(content),
-        calls: [],
-        usage: { input: 10, output: 4 },
-      };
-    },
-  );
+  const answer = async ({ messages }: { messages: Message[] }) => {
+    const payload = JSON.parse(messages[1].content);
+    const content = payload.documents
+      ? {
+          steps: payload.documents.map(
+            ({ id, text }: { id: string; text: string }) => ({
+              text,
+              citations: [id],
+            }),
+          ),
+          unknowns: [],
+        }
+      : { facts: [fact] };
+    return {
+      text: JSON.stringify(content),
+      calls: [],
+      usage: { input: 10, output: 4 },
+    };
+  };
+  fake.model.mockImplementation(answer);
+  fake.free.mockImplementation(answer);
 });
 
 it("delivers extraction once and leaves its confirmed source intact after redelivery", async () => {
@@ -296,4 +318,139 @@ it("requires the selected component label even for seeded Jira issues", async ()
     start(owner, { issueKey: issue.key, componentId: "auth" }),
   ).rejects.toThrow("The issue does not belong to the selected component.");
   expect(fake.records.size).toBe(0);
+});
+
+const dailyCap = () =>
+  Object.assign(new Error("Daily Forge LLM token budget reached."), {
+    code: "KNOWHOW_DAILY_CAP",
+  });
+const quota = () =>
+  Object.assign(new Error("Quota exceeded."), {
+    code: "FORGE_LLMS_USAGE_QUOTA_EXCEEDED",
+  });
+const queued = () => ({
+  ...exam,
+  status: "queued" as const,
+  issue,
+  facts: [fact],
+  confirmedAt: issue.resolvedAt,
+});
+const drillJob = { body: { owner, id, attempt, phase: "drill" } };
+const trialKeys = () =>
+  [...fake.records.keys()].filter((key) => key.includes("/trial/"));
+
+it("keeps drills on Forge LLM while tokens last", async () => {
+  fake.fallback = true;
+  fake.records.set(path, queued());
+  await consume(drillJob);
+  expect(fake.free).not.toHaveBeenCalled();
+  expect(fake.records.get(path)).toMatchObject({
+    status: "complete",
+    resultProvider: "forge",
+  });
+});
+
+it("restarts every trial on the free model when Forge tokens run out midway", async () => {
+  fake.fallback = true;
+  fake.records.set(path, queued());
+  const answer = fake.model.getMockImplementation()!;
+  let calls = 0;
+  fake.model.mockImplementation(async (input) => {
+    calls += 1;
+    if (calls > 2) throw quota();
+    return answer(input);
+  });
+  await consume(drillJob);
+  expect(fake.records.get(path)).toMatchObject({
+    status: "complete",
+    resultProvider: "free",
+    tokens: 70,
+    result: { reliable: true, recoverability: 1 },
+  });
+  expect(fake.free).toHaveBeenCalledTimes(5);
+  expect(
+    trialKeys().filter((key) => key.includes(`${attempt}-free:`)),
+  ).toHaveLength(5);
+});
+
+it("extracts the answer key on the free model when the daily cap is zero", async () => {
+  fake.fallback = true;
+  fake.records.set(path, exam);
+  fake.model.mockRejectedValue(dailyCap());
+  await consume({ body: { owner, id, attempt, phase: "extract" } });
+  expect(fake.records.get(path)).toMatchObject({
+    status: "confirm",
+    provider: "free",
+    extractor: "openai/gpt-oss-120b-v1",
+    facts: [fact],
+  });
+});
+
+it.each([
+  ["the switch is off", false, true, dailyCap, /budget reached\.$/],
+  ["no key is configured", true, false, dailyCap, /no API key/],
+  [
+    "the failure is not about tokens",
+    true,
+    true,
+    () => new Error("Forge is down."),
+    /Forge is down/,
+  ],
+])(
+  "sends nothing to the free model when %s",
+  async (_, on, key, error, text) => {
+    fake.fallback = on;
+    fake.keyReady = key;
+    fake.records.set(path, queued());
+    fake.model.mockRejectedValue(error());
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    await consume(drillJob);
+    expect(fake.free).not.toHaveBeenCalled();
+    expect(fake.records.get(path)).toMatchObject({
+      status: "failed",
+      error: expect.stringMatching(text),
+    });
+  },
+);
+
+it("hands a rate-limited drill to a new job and resumes its saved trials", async () => {
+  fake.fallback = true;
+  fake.records.set(path, queued());
+  fake.model.mockRejectedValue(dailyCap());
+  const answer = fake.free.getMockImplementation()!;
+  let calls = 0;
+  fake.free.mockImplementation(async (input) => {
+    calls += 1;
+    if (calls === 3) throw new ContinueLater();
+    return answer(input);
+  });
+  await consume(drillJob);
+  expect(fake.push).toHaveBeenCalledWith(
+    expect.objectContaining({ body: { ...drillJob.body, part: 1 } }),
+  );
+  expect(fake.records.get(path)).toMatchObject({ status: "running" });
+  await consume({ body: { ...drillJob.body, part: 1 } });
+  expect(fake.records.get(path)).toMatchObject({
+    status: "complete",
+    resultProvider: "free",
+  });
+  expect(calls).toBe(6);
+  expect(fake.model).toHaveBeenCalledTimes(1);
+});
+
+it("stops an in-flight free drill once an admin turns the switch off", async () => {
+  fake.records.set(path, { ...queued(), provider: "free" });
+  vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+  await consume(drillJob);
+  expect(fake.free).not.toHaveBeenCalled();
+  expect(fake.records.get(path)).toMatchObject({ status: "failed" });
+});
+
+it("reads the caller of a Rovo action from the principal", async () => {
+  await expect(
+    checkRecoverability(
+      { issueKey: issue.key },
+      { principal: { accountId: owner } },
+    ),
+  ).resolves.toMatchObject({ status: "unmeasured" });
 });

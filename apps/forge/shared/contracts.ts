@@ -43,6 +43,7 @@ export const settingsSchema = z.object({
   showNames: z.boolean(),
   dailyCap: z.number().int().min(0).max(5_000_000),
   strategy: z.enum(["tools", "single"]),
+  fallback: z.boolean().default(false),
   taskType: z
     .string()
     .regex(/^\d{1,30}$/)
@@ -88,7 +89,11 @@ export const defaultSettings: Settings = {
   showNames: true,
   dailyCap: 0,
   strategy: "tools",
+  fallback: false,
 };
+
+/** Which model ran a drill. Absent in the offline preview. */
+export type Provider = "forge" | "free";
 
 export type Exam = {
   id: string;
@@ -106,11 +111,13 @@ export type Exam = {
   confirmedAt?: string;
   extractor?: string;
   tokens?: number;
+  provider?: Provider;
   error?: string;
   warnings: string[];
   result?: ExamResult;
   resultMode?: Exam["mode"];
   resultAt?: string;
+  resultProvider?: Provider;
   trend: { at: string; readiness: number }[];
   captureTasks?: Record<string, string>;
 };
@@ -146,6 +153,7 @@ export type Dashboard = {
   settings: Settings;
   cards: Scorecard[];
   usedToday: number;
+  fallbackReady: boolean;
   isAdmin: boolean;
   demo: boolean;
   audit: { action: string; target: string; status: string; at: string }[];
