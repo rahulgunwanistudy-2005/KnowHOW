@@ -1,17 +1,22 @@
-# KNOWHOW ZERO demo script
+# KNOWHOW ZERO demo video
 
-Target 4:00. Record the Ledger sequence below against the measured local fixture or substitute the measured live results after Forge QA. Label the local sequence **Local fixture replay** if used. Record the Forge and Rovo scenes on the installed app.
+Final cut: 2:35, 1920×1080, English captions burned in. All app footage was recorded on the live development site on 22 December 2026. Sped-up clips are labelled on screen. There is no music.
 
-| Time | Screen and narration |
-| --- | --- |
-| 0:00–0:10 | Open Ledger’s Survival panel. “We deleted Priya.” Toggle her simulated departure. “Three critical facts became unavailable.” Select **Show the breaking set** and hold on the threshold crossing. |
-| 0:10–0:28 | “Then we tried to fix the incident using what the team had written down. This is a drill for engineering leads and anyone assigning work to an AI agent.” Show one missing prerequisite. |
-| 0:28–1:03 | Open **The Replay**. “The left side is what the fix depended on. The right side is what the backup could prove from its sources.” Open one recovered command and one missing fact. Show the search trace. |
-| 1:03–1:26 | Open **Calibration**. “One control gets the fix record. The other gets an empty corpus. If the controls fail, the component score excludes the exam.” Read the displayed figures. |
-| 1:26–1:54 | Open a different resolved Jira issue and select **Use this fix as a drill**. “The app extracts an answer key and gives the reviewer the original quotes.” Edit or confirm a fact and show the queued run. |
-| 1:54–2:37 | Open two missing Ledger facts. Capture the advisory lock and shadow write mode. “The next backup can find the notes.” Rerun. In the local fixture, read four of eleven rising to six of eleven and bus factor one rising to three. |
-| 2:37–3:13 | Open Rovo. “Before handing work to an agent, ask the Drill Proctor about the measured gaps.” Show the action invocation and response. If tested, open the Interviewer on a Jira capture task and show approval and the resulting write receipt. |
-| 3:13–3:44 | Show the architecture and admin screen. “The solver measures exposure per component. The app runs on Forge, and every drill starts on Forge LLM. If the tokens run out, an admin can let drills finish on a free outside model, and the Replay says so. Readiness uses written evidence, and names appear only in the detail for a fact or its capture task.” |
-| 3:44–4:00 | End card. “Other tools count who touched the code. KNOWHOW ZERO replays the fix.” |
+| Time | Screen | Point |
+| --- | --- | --- |
+| 0:00 | Open Jira incident, zoom to the badge | The ledger is failing, the expert is away, and the issue says 36% ready |
+| 0:17 | The briefing in the issue sidebar | A backup could not find 7 of the 11 steps |
+| 0:28 | Card: 65% | Why this is common, with the source |
+| 0:42 | Card: how a drill works | Ticket and documents in, cited plan out, two controls |
+| 0:53 | Live dashboard, then Ledger | Every component gets a score |
+| 1:01 | The Replay | What the fix needed, and what the backup could prove |
+| 1:14 | Calibration | 100% with the fix, 0% with no documents |
+| 1:27 | Survival simulation | One departure takes three more steps and drops Ledger below its threshold |
+| 1:40 | Capture two facts | Recovery notes go to Confluence |
+| 1:49 | Rerun | 36% becomes 55% |
+| 1:58 | Ledger component | Bus factor goes from 1 to 3 |
+| 2:02 | Rovo Drill Proctor | "Can I hand PLAT-33514 to an agent?" No, and here is what is missing |
+| 2:18 | Card: built on Forge | Jira, Confluence, Rovo and MCP, plus the model used and the fictional data notice |
+| 2:29 | End card | Other tools count who touched the code. KNOWHOW ZERO replays the fix. |
 
-Use the actual issue keys and quantities visible in the final recording. [QA record](docs/QA.md)
+Figures come from the live drills in the [QA record](docs/QA.md).

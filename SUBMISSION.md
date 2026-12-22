@@ -1,44 +1,114 @@
 # KNOWHOW ZERO
 
-**Category:** Apps for Software Teams  
-**Bonus:** Best Agents (Rovo)
+**Tagline:** Before you hand over the work, find out what's missing.
 
-## Inspiration
+**Category:** Apps for Software Teams
 
-Imagine the engineer who last fixed your payment ledger is unavailable. The incident ticket tells you what went wrong, and the runbook gives you the general procedure. Neither tells you which write mode must be active before you replay the first batch. You can assign someone to recover the ledger, but you still need to know whether the team has recorded what they need.
+**Bonus categories:** Best Agents (Rovo), Best app with Atlassian MCP
 
-Authorship is a useful warning. It is an indirect measure of whether a team can do the work again. A study of 133 GitHub projects estimated that 65% had a truck factor of two or less. Only 53% of contributor responses agreed or partly agreed with the estimates. We built KNOWHOW ZERO to examine the specific work that would become difficult and the evidence a backup could use. [Avelino et al.](https://arxiv.org/abs/1604.06766)
+**Demo video:** _add the public YouTube link_
+
+**Install link:** _add the Forge production link_
+
+**Code:** https://github.com/rahulgunwanistudy-2005/KnowHOW
+
+---
+
+**KNOWHOW ZERO replays a fix your team has already made, using only what the team wrote down. Then it puts the answer on the Jira issue: can someone else do this, or an agent?**
+
+![A readiness badge on an open Jira issue](docs/media/badge.jpg)
+
+## Why it matters
+
+The payment ledger is posting twice. Finance needs it fixed by six, and the engineer who fixed it last time is away. There is a ticket and there is a runbook. Nobody knows whether they are enough.
+
+This is common. Researchers studied 133 popular GitHub projects and estimated that 65% would be in trouble if one or two people left. That estimate comes from who wrote which files, and when the researchers asked the developers, only 53% of answers agreed or partly agreed. [Avelino et al., 2016](https://arxiv.org/abs/1604.06766)
+
+Counting who touched the code is an indirect measure. AI agents make the question more urgent, because an agent has only the written record to work from. If a step was never written down, the agent can't ask the person who remembers it.
 
 ## What it does
 
-KNOWHOW ZERO turns a resolved Jira issue into a continuity drill. It reads the fix, proposes a short answer key, and asks an engineer to confirm the requirements. Those requirements can be concrete values, commands, ordering constraints, or reasons a particular sequence matters.
+1. **Replays a real fix.** A resolved Jira issue becomes an answer key: the commands, values and ordering the fix depended on. For your own issues, a person reviews and confirms the key first.
+2. **Tests a backup.** A backup agent gets the original ticket and your Jira and Confluence knowledge, without the fix. It writes a recovery plan and cites a source for each step.
+3. **Shows the gaps.** The Replay puts what the fix needed beside what the backup could prove.
+4. **Simulates departures.** Remove people and see which steps go with them. The bus factor is the smallest group whose departure takes the component below your threshold.
+5. **Closes the gaps.** Write down a missing step and it becomes a Confluence page linked to the incident. Run the drill again and see whether the score moves.
+6. **Warns before the work starts.** Every issue on a measured component shows its readiness in the sidebar. The Rovo agent answers "Can I hand this to an agent?" with the figures and the missing steps.
 
-A backup gets the opening issue description and the written knowledge in the selected snapshot. It searches Jira and Confluence, reads the passages it finds, and submits a plan with citations. The exam view pairs each confirmed fact with the evidence the backup produced. It shows the gaps, which ones were asserted without support, and where a teammate can find more context.
+![The Replay: what the fix needed, and what the backup could prove](docs/media/replay.jpg)
 
-The component view answers two different questions. Agent readiness measures what can be recovered from written evidence. The Survival simulation includes people who still hold a missing fact. Toggle participants and the view shows which requirements become unavailable. The component’s modeled bus factor is the smallest departure set that drops continuity below the team’s threshold.
+## How it works
 
-## How we built it
+![How a drill works](docs/media/how.jpg)
 
-A pure TypeScript engine builds a point-in-time corpus, indexes documents with BM25, validates citations, grades plans and solves the departure problem. Forge adapters supply Jira and Confluence data. A Forge LLM model performs the backup and a judge evaluates conceptual requirements. The deterministic grader checks that required literals occur in a plan step and in the passage it cites. Conceptual recovery requires a supporting quotation that matches the cited text verbatim.
+**A citation has to hold up.** A step counts only if the exact command or value appears in the plan and in the passage it cites. The backup runs three times, and a step must be recovered in at least two of them.
 
-Every graded exam runs three backup trials and two calibration controls. One control supplies the fix record. The other supplies an empty corpus and exposes assertions the backup cannot substantiate. Calibration failures remain visible in the Replay and are excluded from aggregate scores. The exact solver searches subsets through 22 knowers and labels bounds on larger components. Team results stay at component level.
+**Every drill tests itself.** One control gives the backup the real fix, so it should score high. The other gives it no documents, so it should score near zero. If either control fails, the result is marked unreliable and left out of the component's score.
 
-## Atlassian technology
+![Calibration controls on a live drill](docs/media/calibration.jpg)
 
-KNOWHOW ZERO is a Forge app. It uses Jira global, issue and admin modules with Custom UI to make a drill available from the issue an engineer is already reading. The Jira and Confluence REST APIs provide the corpus. Forge Async Events handles the long-running backup and grading process. Forge SQL persists checkpoints, the audit trail and the token ledger. Forge Realtime delivers progress, with polling as a fallback. The manifest declares Jira as required and Confluence as optional on the same site.
+**The departure result is exact** for up to 22 people. Above that, the app shows a lower and an upper bound and labels them.
 
-Every drill starts on Forge LLM. Token budgets run out, so an admin can also allow a fallback: a drill that uses up its Forge LLM tokens restarts on a free open model hosted by Groq. The Replay names the model that ran, and that model's own controls decide whether the result counts. The fallback is off by default. When it runs, issue text and matching passages leave Atlassian for Groq, the only external address in the manifest.
+**It measures components, never people.** Participants are anonymous in the simulation, and there are no rankings.
 
-## Best Agents
+## Built on Atlassian
 
-**Drill Proctor** reads the measured state of a component or issue. It reports reliable results, the mode of the replay and the critical facts a backup could not recover. **Interviewer** helps someone answer a specific Jira capture task. It reads the guidance back for approval before writing the recovery note with provenance.
+- **Jira:** a global page, an admin page, an issue panel and a sidebar badge on every issue.
+- **Confluence:** runbooks are read from it, and recovery notes are written back.
+- **Forge:** Custom UI, async queues with saved checkpoints, Forge SQL, Realtime, and Forge LLM with a daily token cap enforced on the server.
+- **Rovo:** two agents and five actions.
+- **Atlassian MCP:** three read-only tools, with an open-source skill file.
 
-The agents use five reusable Forge actions. `check_recoverability` is the tool an agent can call before taking a ticket. Its response includes calibration status, measured readiness, threshold and remaining gaps. `explain_gap` retrieves the evidence for a specific drill, while `list_lost_facts` returns the component’s missing requirements. `start_drill` queues answer-key extraction after confirmation. `capture_fact` saves approved guidance from a task. The app also declares the three read actions as Rovo MCP tools for customer-built agents.
+Drills use Forge LLM while there is token budget. If the budget runs out, an admin can let drills finish on a free open model hosted by Groq. That is off by default. When it is on, issue text and matching passages go to Groq, the app's only external address. The Replay names the model that ran.
 
-## What changed in the demo
+## Results on a live Jira site
 
-In the local Kestrel Payments fixture, Ledger starts with four of eleven critical facts recovered. Two captured notes raise this to six, and the modeled bus factor moves from one to three at the 80% threshold. These figures are produced by rerunning the engine against the updated records. Live Forge model results will be recorded separately after site verification.
+Measured on 22 December 2026 with Kestrel Payments, the fictional demo company the app creates for you. All of these drills ran on the free fallback model.
 
-## Testing access
+| Component | Steps a backup could recover | Bus factor | Controls |
+| --- | --- | --- | --- |
+| Card Auth Gateway | 33% | 1 | Passed |
+| Ledger | 36% (4 of 11) | 1 | Passed |
+| Settlement Batch | 67% | 1 | Passed |
+| Notifications | 100% | Survives any departure | Passed |
+| **Ledger, after writing down two steps** | **55% (6 of 11)** | **3** | Passed |
 
-The local preview and reproduction steps are in [README](README.md). Forge registration, fresh-site installation, public video and submission are pending. The current verification record is in [QA](docs/QA.md).
+On the Ledger drill, the control with the real fix scored 100% and the control with no documents scored 0%. All three attempts scored 36%. One Ledger drill used about 5,000 tokens and took about 20 seconds.
+
+This is a small demo with four incidents. It shows that the loop works on a live site. It doesn't show how accurate the score is on other teams' incidents.
+
+![Ledger after two recovery notes](docs/media/rerun.jpg)
+
+## Best Agents (Rovo)
+
+**Drill Proctor** answers "Can I hand this to an agent?" On the live site we asked it about an open ledger incident. It called `check_recoverability`, then said no: 55% against a threshold of 80%, with the five steps still missing. It reports only measured figures, and it won't start a drill without your approval.
+
+**Interviewer** picks up a capture task, asks for the missing guidance one question at a time, reads the text back, and saves it only after you approve.
+
+![Drill Proctor answering on an open incident](docs/media/rovo.jpg)
+
+## Best app with Atlassian MCP
+
+`check_recoverability`, `explain_gap` and `list_lost_facts` are declared as Forge MCP tools, so an agent outside Jira can run the same check before it takes a ticket. The open-source skill [`check-before-handoff`](skills/check-before-handoff/SKILL.md) tells an agent how to use them: check first, stop if the component isn't ready, and ask for the missing steps instead of inventing them.
+
+## Try it
+
+You need a Jira site where you are an admin, with Confluence on the same site. A free Atlassian site works.
+
+1. Open the install link, choose your site and approve the permissions. Install it for Jira, then for Confluence.
+2. In Jira, open **Apps → KNOWHOW ZERO**.
+3. Choose a test project and a Confluence space, tick **Use the free model**, and select **Create demo company and run drills**. This adds five issues and four runbooks, then runs four drills. Give it a few minutes.
+4. Open **Ledger** and select **Show the breaking set**.
+5. Under **Fix replays**, open **Ledger replay double-posted payments**. Look at **The Replay** and **Calibration**.
+6. On a step marked Missing, open **Capture this fact**, write the step with its exact command or value, and select **Write it down**. Then select **Re-run against today**.
+7. Open the demo issue **Ledger is double-posting again after this morning's replay**. Find **KNOWHOW ZERO** in the right sidebar.
+8. Select **Ask Rovo**, switch to **KNOWHOW ZERO Drill Proctor**, and ask "Can I hand this issue to an agent?"
+
+The free model has a daily limit shared by every site that uses this install. If a drill reports the limit, it says when to try again.
+
+No Jira site to hand? `npm ci && npm run dev` opens the same interface and engine in your browser with sample data and no account.
+
+## What's next
+
+- Test the score on real incidents from more teams.
+- Test the historical mode, which replays a fix against the documents as they stood when the incident opened, on a live site.
