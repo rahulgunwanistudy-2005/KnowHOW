@@ -1,6 +1,11 @@
 import { answerKeyError } from "@knowhow/engine";
 import { expect, it } from "vitest";
-import { demoAnswerKey, demoFixtures, demoThread } from "../shared/fixtures";
+import {
+  demoAnswerKey,
+  demoFixtures,
+  demoThread,
+  demoWriter,
+} from "../shared/fixtures";
 
 it("ships an answer key that matches the comments it writes", () => {
   for (const { issue } of demoFixtures().issues) {
@@ -17,4 +22,12 @@ it("ships an answer key that matches the comments it writes", () => {
         true,
       );
   }
+});
+
+it("credits every demo runbook to a fictional writer", () => {
+  for (const doc of demoFixtures().docs)
+    expect(demoWriter(doc)).toEqual({
+      id: expect.stringMatching(/^demo:[a-z]+$/),
+      name: expect.stringMatching(/^\S+ \(fictional\)$/),
+    });
 });

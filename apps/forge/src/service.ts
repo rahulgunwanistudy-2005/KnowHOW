@@ -34,6 +34,7 @@ import {
   demoFixtures,
   demoIncident,
   demoThread,
+  demoWriter,
 } from "../shared/fixtures";
 import {
   forViewer,
@@ -600,8 +601,9 @@ async function seedJob(job: Job) {
     ({ ref, version }) => ref.startsWith("runbook-") && version === 2,
   );
   await report("Writing the runbooks");
+  const cast = await castFor(owner, project);
   for (const page of latestPages) {
-    await auditWrite(
+    const receipt = await auditWrite(
       owner,
       `seed:${project}:${page.id}`,
       "Seed recovery runbook",
@@ -634,6 +636,7 @@ async function seedJob(job: Job) {
         ).key;
       },
     );
+    cast[receipt.replace(/^wiki:/, "")] = demoWriter(page);
   }
   // Search the space only now that it has accepted a page.
   const current = await settings();
@@ -642,7 +645,6 @@ async function seedJob(job: Job) {
       ...current,
       spaces: [job.space, ...current.spaces].slice(0, 8),
     });
-  const cast = await castFor(owner, project);
   const keys: { key: string; fixtureKey: string; component: Component }[] = [];
   for (const { issue, componentId } of fixture.issues) {
     const component = components.find(({ id }) =>

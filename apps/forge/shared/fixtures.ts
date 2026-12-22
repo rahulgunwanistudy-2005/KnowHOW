@@ -155,6 +155,9 @@ const fictional = (id: Person) => ({
   id: `demo:${id}`,
   name: `${people[id]} (fictional)`,
 });
+/** The fictional engineer who last edited a demo runbook. */
+export const demoWriter = (runbook: Document) =>
+  fictional(runbook.author as Person);
 /** The fix record as separate comments, one per fictional engineer. */
 export const demoThread = (key: string) => {
   const spec = specs.find((entry) => entry.key === key)!;
