@@ -197,6 +197,7 @@ permissions:
           inScopeEUD: true
 
 app:
+  id: ari:cloud:ecosystem::app/321943d2-60e2-4323-ad82-0e9f5f410a1b
   runtime:
     name: nodejs24.x
   compatibility:
