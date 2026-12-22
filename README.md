@@ -17,14 +17,18 @@ Open the URL printed by Vite. Select **Create demo company**, open **Ledger** an
 
 To replay the measured improvement, write two recovery notes for the facts that mention `ledger_replay_lock` and `LEDGER_WRITE_MODE=shadow`. Include the action as well as the literal. **Re-run against today** changes readiness from 4 of 11 to 6 of 11 and bus factor from 1 to 3 in the local Kestrel Payments fixture. The Notifications component shows what happens when every critical fact is already written and recoverable. See [QA](docs/QA.md) for the test record.
 
-## Judge path after Forge registration
+## Try it on Jira
 
-1. Install the distributed app into Jira and connect Confluence on the same site. The install link is pending Forge registration and clean-site testing.
-2. In **KNOWHOW ZERO settings**, configure the documentation spaces and daily Forge LLM budget. Optionally turn on the free fallback model for when that budget runs out. Seed a disposable test project with **Create demo company** or use an existing resolved issue.
-3. Open a component and select **Show the breaking set** after its first drill has completed.
-4. Open **The Replay** and inspect one cited fact, the search trace and both calibration controls.
-5. On any resolved issue you can browse, select **Use this fix as a drill**, confirm the extracted facts, and run the drill.
-6. Ask the **KNOWHOW ZERO Drill Proctor** if the tested issue is ready for an agent. Capture one missing fact through the issue panel and rerun against today’s documents.
+You need to be an admin of a Jira site with Confluence on the same site.
+
+1. Install the app for Jira and Confluence. For your own deployment, follow [Forge setup](#forge-setup-and-limits).
+2. Open **Apps → KNOWHOW ZERO**, choose a test project and a Confluence space, and select **Create demo company and run drills**. With no Forge LLM budget, tick **Use the free model** as well.
+3. Open **Ledger**, select **Show the breaking set**, then open the replay to see the evidence and both controls.
+4. Capture a missing step and select **Re-run against today**.
+5. Open the demo issue **Ledger is double-posting again after this morning's replay** to see its readiness badge, then ask the **KNOWHOW ZERO Drill Proctor** in Rovo if you can hand it over.
+6. To use your own incident, open a resolved issue, select **Use this fix as a drill**, and confirm the extracted facts.
+
+![The Replay on a live Jira site](docs/media/replay.jpg)
 
 ## How it works
 
@@ -55,7 +59,7 @@ flowchart LR
 
 ## Built on Atlassian, with a fallback
 
-KNOWHOW ZERO is built on Atlassian's platform from end to end. Forge runs the app, queues the drills and stores the results, and every drill starts on Forge LLM.
+KNOWHOW ZERO is built on Atlassian's platform from end to end. Forge runs the app, queues the drills and stores the results. Drills use Forge LLM while there is token budget.
 
 Token budgets run out, and a half-finished drill tells a team nothing. If an admin turns on the fallback, a drill that uses up the daily cap or Atlassian's hourly quota restarts on a free open model hosted by Groq. All its trials, controls and grading then use that provider, so its own calibration decides whether the result counts. The Replay shows which model ran.
 
@@ -92,6 +96,8 @@ The Jira global page presents component evidence. The issue panel starts drills 
 
 Results are component-level with no person rankings. Participant controls are anonymous. Names appear inside fact details and assigned capture tasks, with an admin privacy setting for fact details. Forge drills read Jira and Confluence via the initiating user’s permissions and stay scoped to that account.
 
-The local Kestrel demo stores synthetic persona attribution directly in fixtures. The live Jira seed uses the signed-in administrator’s permissions and real author attribution. It needs a disposable project with an issue type and an available Done transition. The app currently seeds incident and recovery-note examples and asks the operator to confirm each real answer key. Snapshot and dashboard caps bound processing, and snapshot warnings surface incomplete history. Confluence historical bodies, hosted model behavior and cross-product installation still require the live spike checks.
+The demo company is fictional. Its answer keys and participants come with the app, so its drills start without a review step. Drills on your own issues always need a confirmed answer key. The demo needs a project with an issue type and a Done transition. Snapshot and dashboard caps bound processing, and snapshot warnings show incomplete history. The live results, and what has not been tested on a site yet, are in [QA](docs/QA.md).
+
+Agents outside Jira can use the three read-only MCP tools with the [check-before-handoff](skills/check-before-handoff/SKILL.md) skill.
 
 [MIT License](LICENSE)

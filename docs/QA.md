@@ -23,20 +23,36 @@ Run `npm run coverage` for the local engine and mocked queue checks. To repeat t
 - Client tests cover JSON and tool requests, short and long rate limits, the shared per-minute allowance, truncated replies and a rejected key.
 - The manifest passes the Forge CLI's JSON schema with a placeholder app ID.
 - The Admin switch saves and survives a reload. It and the Replay's model label were checked in the local preview, using a temporary provider tag for the label.
-- On 22 December 2026, `npm run check:free-model` completed a real drill on sample issue KPAY-41 in 7 seconds with 6 calls. All 10 facts were graded, the positive control scored 80%, the negative control 0%, and recoverability was 40%. That run was local. A drill on an Atlassian site is still pending.
+- On 22 December 2026, `npm run check:free-model` completed a real drill on sample issue KPAY-41 in 7 seconds with 6 calls. All 10 facts were graded, the positive control scored 80%, the negative control 0%, and recoverability was 40%. That run was local. Drills on an Atlassian site are recorded below.
 
-## Live Forge gates
+## Live on an Atlassian site
 
-| Gate | Status |
+Tested on 22 December 2026 with development version 2.9.0, on a Jira and Confluence cloud site. The Forge LLM cap was zero, so every drill ran on the free fallback model.
+
+| Check | Result |
 | --- | --- |
-| New Forge app ID, deployment and install link | Registered and deployed to the development environment on 22 December 2026. Installation pending a site. |
-| Optional Confluence and historical versions | Probe UI built. Live S1 and S2 pending. |
-| Billable tool loop and Realtime delivery | Probe UI built. Live S3 and S5 pending. Token budget and redelivery paths covered locally. |
-| Free model fallback | Local drill passed. Pending a drill on the development site with the token cap at zero. |
-| Jira comment property | Probe UI built. Live S4 pending. |
-| Clean-site walkthrough | Pending install link and a second site |
-| Rovo action execution and Interviewer | Manifest and handlers implemented. Live agent verification pending. |
-| Full `forge lint` | Main app: zero errors, one warning. `app.rovo` metadata becomes mandatory for deployments on 5 January 2027, and Forge CLI 14.2.0 rejects the field, so adding it needs a newer CLI. Probe app: client-side checks only. |
-| Public video and Devpost submission | Draft assets are in [VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md) and [SUBMISSION.md](../SUBMISSION.md). Publishing remains pending. |
+| One-click demo setup | Created five issues and four runbooks and ran four drills. Running it again made no duplicates. |
+| Drill results | Card Auth Gateway 33%, Ledger 36% (4 of 11), Settlement Batch 67%, Notifications 100%. Controls passed on all four. |
+| Repeat Ledger drill | 36% again. Attempts scored 36%, 36% and 36%. Positive control 100%, negative control 0%. |
+| Survival simulation | The breaking set makes three facts unavailable and takes continuity to 73%. Bus factor 1. |
+| Capture and rerun | Two notes saved as Confluence pages. The rerun recovered 6 of 11 (55%), with bus factor 3. |
+| Issue sidebar | The open incident showed "36% ready" and its briefing. On the first load the badge appeared only after the panel was opened and closed. |
+| Rovo Drill Proctor | Asked about the open incident, it called `check_recoverability` and answered no: 55% against 80%, with the five missing steps. |
+| Admin settings | Scope, model switch and threshold save and survive a reload. |
 
-On the fresh test site, connect Confluence, create a demo or select a resolved issue, confirm its answer key, wait for the drill, then inspect calibration and evidence in both themes. Set the token cap to zero with the fallback off and confirm the budget message. Use a deliberately incomplete positive control to verify that the unreliable state stays visible and is excluded from scoring. Restore the desired budget, capture a missing fact and re-run. Follow the [platform-probe matrix](../spikes/forge-platform/README.md) for individual receipts.
+![Drill Proctor on the live site](media/rovo.jpg)
+
+## Not tested live
+
+| Item | Status |
+| --- | --- |
+| Production deployment, install link and a clean second site | Pending |
+| Drills on Forge LLM | Covered by mocked tests. No paid tokens were used. |
+| Interviewer agent and capture tasks | Handlers and manifest in place |
+| MCP tools from an outside client | Declared and deployed. The tools share their handlers with the Rovo actions, and only `check_recoverability` has run live. |
+| Answer-key extraction from a non-demo issue | Checked in the local preview |
+| Historical mode against real page versions | Covered by local tests |
+| Realtime delivery on its own | Progress updated live, but polling also runs, so the source was not isolated |
+| Dark theme on the site | Checked in the local preview |
+
+`forge lint` reports zero errors and one warning. `app.rovo` metadata becomes mandatory for deployments on 5 January 2027. Forge CLI 14.2.0 rejects the field, so adding it needs a newer CLI.
