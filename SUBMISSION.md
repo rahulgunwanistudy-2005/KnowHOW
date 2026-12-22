@@ -97,7 +97,7 @@ You need a Jira site where you are an admin, with Confluence on the same site. A
 
 1. Open the install link, select **Get app**, choose your site and approve the permissions. Install it for Jira, then for Confluence.
 2. In Jira, open **Apps → KNOWHOW ZERO**.
-3. Choose a test project and a Confluence space, tick **Use the free model**, and select **Create demo company and run drills**. This adds five issues and four runbooks, then runs four drills. Give it a few minutes.
+3. Choose a test project and a Confluence space, tick **Use the free model**, and select **Create demo company and run drills**. This adds five issues and four runbooks, then runs four drills. This took about two and a half minutes in our test.
 4. Open **Ledger** and select **Show the breaking set**.
 5. Under **Fix replays**, open **Ledger replay double-posted payments**. Look at **The Replay** and **Calibration**.
 6. On a step marked Missing, open **Capture this fact**, write the step with its exact command or value, and select **Write it down**. Then select **Re-run against today**.

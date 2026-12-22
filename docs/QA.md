@@ -38,6 +38,7 @@ Tested on 22 December 2026 with development version 2.9.0, on a Jira and Conflue
 | Capture and rerun | Two notes saved as Confluence pages. The rerun recovered 6 of 11 (55%), with bus factor 3. |
 | Issue sidebar | The open incident showed "36% ready" and its briefing. On the first load the badge appeared only after the panel was opened and closed. |
 | Rovo Drill Proctor | Asked about the open incident, it called `check_recoverability` and answered no: 55% against 80%, with the five missing steps. |
+| Production version | Version 2.1.0, installed with the CLI on the same site and set up from scratch in a second project. All four drills passed their controls with the same scores: 33%, 36%, 67% and 100%. Setup and drills took about two and a half minutes and about 17 model requests. |
 | Admin settings | Scope, model switch and threshold save and survive a reload. |
 
 ![Drill Proctor on the live site](media/rovo.jpg)
