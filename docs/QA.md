@@ -17,6 +17,14 @@
 
 Run `npm run coverage` for the local engine and mocked queue checks. To repeat the browser walkthrough with Python Playwright and Chromium installed, serve the built `apps/forge/static/ui/dist` directory on loopback port 4173 and run `python scripts/verify-preview.py`.
 
+## Free model fallback
+
+- Mocked tests cover the switch on the daily cap and on Atlassian's quota error, a full restart on the free model, resuming after a rate limit, and the cases that must send nothing: switch off, no key, or a failure unrelated to tokens.
+- Client tests cover JSON and tool requests, short and long rate limits, the shared per-minute allowance, truncated replies and a rejected key.
+- The manifest passes the Forge CLI's JSON schema with a placeholder app ID.
+- The Admin switch saves and survives a reload. It and the Replay's model label were checked in the local preview, using a temporary provider tag for the label.
+- No drill has run against the real free model yet. `npm run check:free-model` does that once a key is set.
+
 ## Live Forge gates
 
 | Gate | Status |
@@ -24,10 +32,11 @@ Run `npm run coverage` for the local engine and mocked queue checks. To repeat t
 | New Forge app ID, deployment and install link | Pending registration and access to an authenticated development site |
 | Optional Confluence and historical versions | Probe UI built. Live S1 and S2 pending. |
 | Billable tool loop and Realtime delivery | Probe UI built. Live S3 and S5 pending. Token budget and redelivery paths covered locally. |
+| Free model fallback | Pending a Groq key, `npm run check:free-model` and a drill on the development site with the token cap at zero |
 | Jira comment property | Probe UI built. Live S4 pending. |
 | Clean-site walkthrough | Pending install link and a second site |
 | Rovo action execution and Interviewer | Manifest and handlers implemented. Live agent verification pending. |
 | Full `forge lint` | The Forge client-side linter reported zero errors and warnings for both apps in isolated test copies. The registered-app CLI gate remains pending. |
 | Public video and Devpost submission | Draft assets are in [VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md) and [SUBMISSION.md](../SUBMISSION.md). Publishing remains pending. |
 
-On the fresh test site, connect Confluence, create a demo or select a resolved issue, confirm its answer key, wait for the drill, then inspect calibration and evidence in both themes. Set the token cap to zero and confirm the budget message. Use a deliberately incomplete positive control to verify that the unreliable state stays visible and is excluded from scoring. Restore the desired budget, capture a missing fact and re-run. Follow the [platform-probe matrix](../spikes/forge-platform/README.md) for individual receipts.
+On the fresh test site, connect Confluence, create a demo or select a resolved issue, confirm its answer key, wait for the drill, then inspect calibration and evidence in both themes. Set the token cap to zero with the fallback off and confirm the budget message. Use a deliberately incomplete positive control to verify that the unreliable state stays visible and is excluded from scoring. Restore the desired budget, capture a missing fact and re-run. Follow the [platform-probe matrix](../spikes/forge-platform/README.md) for individual receipts.

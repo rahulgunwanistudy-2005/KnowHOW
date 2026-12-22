@@ -20,7 +20,7 @@ To replay the measured improvement, write two recovery notes for the facts that 
 ## Judge path after Forge registration
 
 1. Install the distributed app into Jira and connect Confluence on the same site. The install link is pending Forge registration and clean-site testing.
-2. In **KNOWHOW ZERO settings**, configure the documentation spaces and daily Forge LLM budget. Seed a disposable test project with **Create demo company** or use an existing resolved issue.
+2. In **KNOWHOW ZERO settings**, configure the documentation spaces and daily Forge LLM budget. Optionally turn on the free fallback model for when that budget runs out. Seed a disposable test project with **Create demo company** or use an existing resolved issue.
 3. Open a component and select **Show the breaking set** after its first drill has completed.
 4. Open **The Replay** and inspect one cited fact, the search trace and both calibration controls.
 5. On any resolved issue you can browse, select **Use this fix as a drill**, confirm the extracted facts, and run the drill.
@@ -39,7 +39,9 @@ flowchart LR
     E --> B[BM25 and citation-backed plan]
     B --> G[Literal grader and semantic judge]
     G --> S[Calibration and departure solver]
-    A <--> L[Forge LLM]
+    E <--> L[Forge LLM]
+    L -. tokens used up, if an admin allows .-> F[Free model on Groq]
+    F -.-> E
     S --> D[Forge SQL drill checkpoints]
     D --> R
 ```
@@ -50,6 +52,24 @@ flowchart LR
 - **Calibration.** The positive control includes the fix record. The negative control has an empty corpus, and its score counts key facts the backup asserted even without evidence. Exams with positive recovery below 80% or negative assertions above 20% are excluded from component scores.
 - **Continuity.** A recovered fact survives every departure. Other critical facts survive while at least one evidenced knower remains. The bus factor is the smallest departure set that takes average continuity across the component’s reliable exams below the configured threshold. Exact subset search covers up to 22 knowers. Beyond that, the UI reports a conservative lower bound and a concrete breaking-set upper bound. Agent readiness ignores knowers and measures written recoverability alone.
 - **Capture.** Write a recovery note with provenance or create a Jira task for an evidenced knower. The Interviewer collects guidance and uses the same capture service as the issue panel. A later run measures the expanded corpus.
+
+## Built on Atlassian, with a fallback
+
+KNOWHOW ZERO is built on Atlassian's platform from end to end. Forge runs the app, queues the drills and stores the results, and every drill starts on Forge LLM.
+
+Token budgets run out, and a half-finished drill tells a team nothing. If an admin turns on the fallback, a drill that uses up the daily cap or Atlassian's hourly quota restarts on a free open model hosted by Groq. All its trials, controls and grading then use that provider, so its own calibration decides whether the result counts. The Replay shows which model ran.
+
+The fallback is off by default. When it runs, the issue text, the resolution being graded and the matching Jira and Confluence passages go to Groq, outside Atlassian. Groq's [services agreement](https://console.groq.com/docs/legal/services-agreement) bars it from training on them without the customer's permission, and it [does not retain inference data by default](https://console.groq.com/docs/your-data), though it may log some for up to 30 days for reliability or abuse checks. The manifest declares `api.groq.com` as its only external address. Because of that address, the app does not claim the Runs on Atlassian badge.
+
+To enable it, create a free Groq key, store it, redeploy, then turn on the switch in **KNOWHOW ZERO settings**. The CLI prompts for the value.
+
+```sh
+cd apps/forge
+forge variables set --environment development --encrypt GROQ_API_KEY
+forge deploy -e development
+```
+
+The free plan's limits are shared by every site that uses the key. A drill that hits a short limit waits and resumes from its saved trials. One that hits the daily limit stops and says when to retry. To try the free model without Forge, copy `.env.example` to `.env`, add the key and run `npm run check:free-model`.
 
 ## Forge setup and limits
 
@@ -70,7 +90,7 @@ forge install -e development --product jira --site YOUR_DEV_SITE.atlassian.net
 
 The Jira global page presents component evidence. The issue panel starts drills and completes capture tasks. The Jira admin page manages the scope, budget, threshold and visibility. Async Events runs extraction and grading. Realtime signals state changes, and the UI also polls durable state. Forge SQL stores exams, trial checkpoints, settings, usage and write audit entries. The site-wide token cap starts at zero and resets at midnight UTC. [Forge distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/)
 
-Results are component-level with no person rankings. Participant controls are anonymous. Names appear inside fact details and assigned capture tasks, with an admin privacy setting for fact details. Forge drills read Jira and Confluence via the initiating user’s permissions and stay scoped to that account. The manifest declares no external fetch destinations for the Runs on Atlassian design goal. Eligibility remains subject to the platform check.
+Results are component-level with no person rankings. Participant controls are anonymous. Names appear inside fact details and assigned capture tasks, with an admin privacy setting for fact details. Forge drills read Jira and Confluence via the initiating user’s permissions and stay scoped to that account.
 
 The local Kestrel demo stores synthetic persona attribution directly in fixtures. The live Jira seed uses the signed-in administrator’s permissions and real author attribution. It needs a disposable project with an issue type and an available Done transition. The app currently seeds incident and recovery-note examples and asks the operator to confirm each real answer key. Snapshot and dashboard caps bound processing, and snapshot warnings surface incomplete history. Confluence historical bodies, hosted model behavior and cross-product installation still require the live spike checks.
 

@@ -25,7 +25,9 @@ Every graded exam runs three backup trials and two calibration controls. One con
 
 ## Atlassian technology
 
-KNOWHOW ZERO is a Forge app. It uses Jira global, issue and admin modules with Custom UI to make a drill available from the issue an engineer is already reading. The Jira and Confluence REST APIs provide the corpus. Forge Async Events handles the long-running backup and grading process. Forge SQL persists checkpoints, the audit trail and the token ledger. Forge Realtime delivers progress, with polling as a fallback. The manifest declares Jira as required and Confluence as optional on the same site. All hosted data paths use Atlassian services, with no external fetch destinations declared.
+KNOWHOW ZERO is a Forge app. It uses Jira global, issue and admin modules with Custom UI to make a drill available from the issue an engineer is already reading. The Jira and Confluence REST APIs provide the corpus. Forge Async Events handles the long-running backup and grading process. Forge SQL persists checkpoints, the audit trail and the token ledger. Forge Realtime delivers progress, with polling as a fallback. The manifest declares Jira as required and Confluence as optional on the same site.
+
+Every drill starts on Forge LLM. Token budgets run out, so an admin can also allow a fallback: a drill that uses up its Forge LLM tokens restarts on a free open model hosted by Groq. The Replay names the model that ran, and that model's own controls decide whether the result counts. The fallback is off by default. When it runs, issue text and matching passages leave Atlassian for Groq, the only external address in the manifest.
 
 ## Best Agents
 

@@ -11,7 +11,7 @@ Target 4:00. Record the Ledger sequence below against the measured local fixture
 | 1:26–1:54 | Open a different resolved Jira issue and select **Use this fix as a drill**. “The app extracts an answer key and gives the reviewer the original quotes.” Edit or confirm a fact and show the queued run. |
 | 1:54–2:37 | Open two missing Ledger facts. Capture the advisory lock and shadow write mode. “The next backup can find the notes.” Rerun. In the local fixture, read four of eleven rising to six of eleven and bus factor one rising to three. |
 | 2:37–3:13 | Open Rovo. “Before handing work to an agent, ask the Drill Proctor about the measured gaps.” Show the action invocation and response. If tested, open the Interviewer on a Jira capture task and show approval and the resulting write receipt. |
-| 3:13–3:44 | Show the architecture and admin screen. “The solver measures exposure per component. The backup and grader run in Forge. Readiness uses written evidence, and names appear only in the detail for a fact or its capture task.” |
+| 3:13–3:44 | Show the architecture and admin screen. “The solver measures exposure per component. The app runs on Forge, and every drill starts on Forge LLM. If the tokens run out, an admin can let drills finish on a free outside model, and the Replay says so. Readiness uses written evidence, and names appear only in the detail for a fact or its capture task.” |
 | 3:44–4:00 | End card. “Other tools count who touched the code. KNOWHOW ZERO replays the fix.” |
 
 Use the actual issue keys and quantities visible in the final recording. [QA record](docs/QA.md)
